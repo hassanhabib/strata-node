@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { GenerationResult } from "../../models/processings/engines/GenerationResult.js";
 import {
   createEnginesClientTests,
   createGeneration,
@@ -46,5 +47,22 @@ describe("EnginesClient", () => {
     expect(actualGeneration).toEqual(expectedGeneration);
     expect(tests.engineProcessingServiceMock.generate).toHaveBeenCalledWith(inputGenerationRequest, inputGenerationOptions);
     verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.generate]);
+  });
+
+  it("ShouldGenerateAll", async () => {
+    // given
+    const tests = createEnginesClientTests();
+    const inputGenerationRequest = createRandomGenerationRequest();
+    const randomGenerationResult: GenerationResult = { tokenIds: [createRandomNumber()], outcome: createRandomGenerationOutcome() };
+    const expectedGenerationResult = structuredClone(randomGenerationResult);
+    tests.engineProcessingServiceMock.generateAll.mockResolvedValue(randomGenerationResult);
+
+    // when
+    const actualGenerationResult = await tests.enginesClient.generateAll(inputGenerationRequest);
+
+    // then
+    expect(actualGenerationResult).toEqual(expectedGenerationResult);
+    expect(tests.engineProcessingServiceMock.generateAll).toHaveBeenCalledWith(inputGenerationRequest, undefined);
+    verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.generateAll]);
   });
 });
