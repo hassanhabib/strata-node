@@ -5,6 +5,10 @@ import {
   DEFAULT_READINESS_WINDOW_MILLISECONDS,
   type EngineStart,
 } from "../../../models/foundations/engines/EngineStart.js";
+import {
+  DEFAULT_QUIT_WAIT_MILLISECONDS,
+  type EngineQuit,
+} from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 import type { EngineService } from "../../foundations/engines/EngineService.js";
 import {
@@ -75,5 +79,25 @@ export class EngineProcessingService {
         }
       }
     });
+  }
+
+  public quitEngine(engineQuit: EngineQuit = {}): Promise<void> {
+    return (async () => {
+
+      await this.endEngine(engineQuit);
+    })();
+  }
+
+  // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
+  // closed input; writing to it fails, and that is no reason to stop ending it.
+  private async endEngine(engineQuit: EngineQuit): Promise<void> {
+    await this.engineService.sendControl("stop");
+    await this.engineService.sendControl("quit");
+    await this.engineService.endEngineInput();
+    this.engineReady = undefined;
+
+    if (await this.engineService.waitForEngineExit(engineQuit.quitWaitMilliseconds ?? DEFAULT_QUIT_WAIT_MILLISECONDS)) {
+      return;
+    }
   }
 }
