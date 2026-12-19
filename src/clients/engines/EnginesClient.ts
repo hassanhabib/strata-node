@@ -27,13 +27,21 @@ export class EnginesClient {
   }
 
   public generate(generationRequest: GenerationRequest, generationOptions?: GenerationOptions): AsyncGenerator<number, GenerationOutcome, undefined> {
-    return this.engineProcessingService.generate(generationRequest, generationOptions);
+    return tryCatchStream(() => this.engineProcessingService.generate(generationRequest, generationOptions));
   }
 }
 
 async function tryCatch<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
+  } catch (error: unknown) {
+    throw toClientException(error);
+  }
+}
+
+async function* tryCatchStream<T, R>(stream: () => AsyncGenerator<T, R, undefined>): AsyncGenerator<T, R, undefined> {
+  try {
+    return yield* stream();
   } catch (error: unknown) {
     throw toClientException(error);
   }
