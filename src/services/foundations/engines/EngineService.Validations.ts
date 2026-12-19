@@ -1,6 +1,7 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
+import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
 import { NullGenerationRequestException } from "../../../models/foundations/engines/exceptions/NullGenerationRequestException.js";
 import { SERVE_ARGUMENT } from "./EngineService.Protocol.js";
@@ -43,6 +44,25 @@ export function validateGenerationRequestIsNotNull(
   }
 }
 
+export function validateGenerationRequest(generationRequest: GenerationRequest): void {
+  const sampling = generationRequest.sampling ?? {};
+
+  validate(
+    new InvalidGenerationRequestException("Invalid generation request. Please correct the errors and try again."),
+    [isInvalidTokenIds(generationRequest.tokenIds), "TokenIds"],
+    [isInvalidWholeNumber(generationRequest.maxNewTokens, 1), "MaxNewTokens"],
+    [isInvalidOptionalNumber(sampling.temperature, 0, Infinity), "Temperature"],
+    [isInvalidOptionalNumber(sampling.topP, Number.MIN_VALUE, 1), "TopP"],
+    [isInvalidOptionalWholeNumber(sampling.topK, 0), "TopK"],
+    [isInvalidOptionalNumber(sampling.minP, 0, 1), "MinP"],
+    [isInvalidOptionalNumber(sampling.repetitionPenalty, Number.MIN_VALUE, Infinity), "RepetitionPenalty"],
+    [isInvalidOptionalNumber(sampling.frequencyPenalty, -Infinity, Infinity), "FrequencyPenalty"],
+    [isInvalidOptionalNumber(sampling.presencePenalty, -Infinity, Infinity), "PresencePenalty"],
+    [isInvalidOptionalWholeNumber(sampling.penaltyLastN, 1), "PenaltyLastN"],
+    [isInvalidOptionalWholeNumber(sampling.seed, 0), "Seed"],
+  );
+}
+
 function validate(exception: DataListException, ...entries: readonly ValidationEntry[]): void {
   for (const [rule, parameter] of entries) {
     if (rule.condition) {
@@ -81,5 +101,35 @@ function isInvalidEnvironment(environment: Readonly<Record<string, string>> | un
       environment !== undefined &&
       (environment === null || typeof environment !== "object" || Object.values(environment).some((value) => typeof value !== "string")),
     message: "Every environment value must be text",
+  };
+}
+
+function isInvalidTokenIds(tokenIds: readonly number[]): ValidationRule {
+  return {
+    condition: !Array.isArray(tokenIds) || tokenIds.length === 0 || tokenIds.some((tokenId) => !isWholeNumber(tokenId, 0)),
+    message: "At least one token id is required, each a whole number of 0 or more",
+  };
+}
+
+function isInvalidWholeNumber(value: number, minimum: number): ValidationRule {
+  return { condition: !isWholeNumber(value, minimum), message: `Value must be a whole number of ${minimum} or more` };
+}
+
+function isInvalidOptionalWholeNumber(value: number | undefined, minimum: number): ValidationRule {
+  return { condition: value !== undefined && !isWholeNumber(value, minimum), message: `Value must be a whole number of ${minimum} or more` };
+}
+
+function isInvalidOptionalNumber(value: number | undefined, minimum: number, maximum: number): ValidationRule {
+  return { condition: value !== undefined && isInvalidNumber(value, minimum, maximum).condition, message: "Value is out of range" };
+}
+
+function isWholeNumber(value: number, minimum: number): boolean {
+  return Number.isSafeInteger(value) && value >= minimum;
+}
+
+function isInvalidNumber(value: number, minimum: number, maximum: number): ValidationRule {
+  return {
+    condition: typeof value !== "number" || Number.isNaN(value) || value < minimum || value > maximum,
+    message: "Value is out of range",
   };
 }

@@ -11,6 +11,7 @@ import {
 import {
   validateEngineStart,
   validateEngineStartIsNotNull,
+  validateGenerationRequest,
   validateGenerationRequestIsNotNull,
 } from "./EngineService.Validations.js";
 
@@ -53,6 +54,7 @@ export class EngineService {
   public sendGeneration(generationRequest: GenerationRequest): Promise<void> {
     return this.tryCatch(async () => {
       validateGenerationRequestIsNotNull(generationRequest);
+      validateGenerationRequest(generationRequest);
 
       await this.processBroker.writeProcessText(`${formatGenerationLine(generationRequest)}\n`);
     });
