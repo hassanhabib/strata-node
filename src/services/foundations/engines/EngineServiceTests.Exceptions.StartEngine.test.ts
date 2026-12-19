@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
 import { EngineDependencyValidationException } from "../../../models/foundations/engines/exceptions/EngineDependencyValidationException.js";
+import { EngineServiceException } from "../../../models/foundations/engines/exceptions/EngineServiceException.js";
 import { FailedEngineDependencyException } from "../../../models/foundations/engines/exceptions/FailedEngineDependencyException.js";
+import { FailedEngineServiceException } from "../../../models/foundations/engines/exceptions/FailedEngineServiceException.js";
 import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
 import {
   createEngineServiceTests,
   createErrorWithCode,
   createRandomEngineStart,
+  createRandomString,
   expectSameExceptionAs,
   verifyNoOtherCalls,
 } from "./EngineServiceTests.js";
@@ -108,4 +111,33 @@ describe("EngineService.startEngine exceptions", () => {
       verifyNoOtherCalls(tests, [tests.processBrokerMock.startProcess, tests.loggingBrokerMock.logError]);
     },
   );
+
+  it("ShouldThrowServiceExceptionOnStartIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    const serviceError = new Error(createRandomString());
+
+    const failedEngineServiceException = new FailedEngineServiceException(
+      "Failed engine service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedEngineServiceException = new EngineServiceException(
+      "Engine service error occurred, contact support.",
+      failedEngineServiceException,
+    );
+
+    tests.processBrokerMock.startProcess.mockRejectedValue(serviceError);
+
+    // when
+    const startEngineTask = tests.engineService.startEngine(createRandomEngineStart());
+
+    // then
+    const actualError = await startEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineServiceException);
+    expect(tests.processBrokerMock.startProcess).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineServiceException);
+    verifyNoOtherCalls(tests, [tests.processBrokerMock.startProcess, tests.loggingBrokerMock.logError]);
+  });
 });
