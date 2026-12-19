@@ -95,6 +95,7 @@ export class EngineService {
   public retrieveEngineEvent(timeoutMilliseconds: number): Promise<EngineEvent> {
     return this.tryCatch(async () => {
       validateEngineTimeout(timeoutMilliseconds);
+      validateEngineIsStarted(this.started);
 
       this.pendingLine ??= this.processBroker.readProcessLine();
       const silence = this.timeBroker.delay(timeoutMilliseconds).then(() => undefined);
