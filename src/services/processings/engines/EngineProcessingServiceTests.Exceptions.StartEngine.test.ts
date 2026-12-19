@@ -102,4 +102,62 @@ describe("EngineProcessingService.startEngine exceptions", () => {
       tests.loggingBrokerMock.logError,
     ]);
   });
+
+  it("ShouldThrowDependencyExceptionOnStartIfEngineIsNotReadyWithinCeilingAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const randomReadinessCeiling = createRandomNumber(100_000, 1_000_000);
+
+    const inputEngineStart = {
+      ...createRandomEngineStart(),
+      readinessWindowMilliseconds: 60_000,
+      readinessCeilingMilliseconds: randomReadinessCeiling,
+    };
+
+    const notReadyEngineProcessingException = new NotReadyEngineProcessingException(
+      `The engine was not ready within ${Math.round(randomReadinessCeiling / 1000)} s; it was ended.`,
+    );
+
+    const expectedEngineProcessingDependencyException = new EngineProcessingDependencyException(
+      "Engine processing dependency error occurred, contact support.",
+      notReadyEngineProcessingException,
+    );
+
+    tests.engineServiceMock.startEngine.mockResolvedValue();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockResolvedValue(true);
+
+    tests.timeBrokerMock.retrieveCurrentMilliseconds
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(randomReadinessCeiling - 10)
+      .mockReturnValueOnce(randomReadinessCeiling);
+
+    setEngineEvents(tests, [{ kind: "silent" }]);
+
+    // when
+    const startEngineTask = tests.engineProcessingService.startEngine(inputEngineStart);
+
+    // then
+    const actualError = await startEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyException);
+    expect(tests.engineServiceMock.startEngine).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.retrieveEngineEvent.mock.calls).toEqual([[10]]);
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"], ["quit"]]);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
+    expect(tests.timeBrokerMock.retrieveCurrentMilliseconds).toHaveBeenCalledTimes(3);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyException);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.startEngine,
+      tests.engineServiceMock.retrieveEngineEvent,
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.waitForEngineExit,
+      tests.timeBrokerMock.retrieveCurrentMilliseconds,
+      tests.loggingBrokerMock.logError,
+    ]);
+  });
 });
