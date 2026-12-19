@@ -18,6 +18,7 @@ import {
 } from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 import {
+  DEFAULT_SILENCE_LIMIT_MILLISECONDS,
   type GenerationOptions,
 } from "../../../models/processings/engines/GenerationOptions.js";
 import type { EngineService } from "../../foundations/engines/EngineService.js";
@@ -151,6 +152,7 @@ export class EngineProcessingService {
     generationRequest: GenerationRequest,
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
+    const silenceLimit = generationOptions.silenceLimitMilliseconds ?? DEFAULT_SILENCE_LIMIT_MILLISECONDS;
     let stopped = false;
     let finished = false;
     await this.engineService.sendGeneration(generationRequest);
@@ -189,20 +191,30 @@ export class EngineProcessingService {
       if (!finished) {
         // The caller walked away mid-generation: stop the engine and read it to the end of this
         // request, so its remaining lines never reach the next one.
-        await this.drainGeneration(stopped);
+        await this.drainGeneration(stopped, silenceLimit);
       }
     }
   }
 
-  private async drainGeneration(stopped: boolean): Promise<void> {
+  private async drainGeneration(stopped: boolean, silenceLimit: number): Promise<void> {
     if (!stopped) {
       await this.engineService.sendControl("stop");
     }
+
+    let silentFor = 0;
 
     for (;;) {
       const engineEvent = await this.engineService.retrieveEngineEvent(POLL_MILLISECONDS);
 
       if (engineEvent.kind === "done" || engineEvent.kind === "error" || engineEvent.kind === "ended") {
+        return;
+      }
+
+      silentFor = engineEvent.kind === "silent" ? silentFor + POLL_MILLISECONDS : 0;
+
+      if (silentFor >= silenceLimit) {
+        await this.endEngine({});
+
         return;
       }
     }
