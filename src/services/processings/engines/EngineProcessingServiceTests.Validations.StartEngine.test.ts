@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
+import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
@@ -8,6 +9,7 @@ import {
   createEngineProcessingServiceTests,
   createRandomEngineStart,
   expectSameExceptionAs,
+  startEngine,
   verifyNoOtherCalls,
 } from "./EngineProcessingServiceTests.js";
 
@@ -58,6 +60,31 @@ describe("EngineProcessingService.startEngine validations", () => {
 
     // when
     const startEngineTask = tests.engineProcessingService.startEngine(invalidEngineStart);
+
+    // then
+    const actualError = await startEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingValidationException);
+    verifyNoOtherCalls(tests, [tests.loggingBrokerMock.logError]);
+  });
+
+  it("ShouldThrowValidationExceptionOnStartIfEngineIsAlreadyStartedAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+
+    const alreadyStartedEngineProcessingException = new AlreadyStartedEngineProcessingException(
+      "Engine is already started. Quit it before starting another.",
+    );
+
+    const expectedEngineProcessingValidationException = new EngineProcessingValidationException(
+      "Engine processing validation error occurred, fix the errors and try again.",
+      alreadyStartedEngineProcessingException,
+    );
+
+    // when
+    const startEngineTask = tests.engineProcessingService.startEngine(createRandomEngineStart());
 
     // then
     const actualError = await startEngineTask.catch((error: unknown) => error);
