@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
 import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
 import { EndedEngineProcessingException } from "../../../models/processings/engines/exceptions/EndedEngineProcessingException.js";
@@ -202,6 +203,31 @@ describe("EngineProcessingService.generate exceptions", () => {
     expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyValidationException);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.sendGeneration, tests.loggingBrokerMock.logError]);
+  });
+
+  it("ShouldThrowDependencyExceptionOnGenerateIfEngineDependencyErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const engineDependencyException = new EngineDependencyException(createRandomString(), new Error(createRandomString()));
+
+    const expectedEngineProcessingDependencyException = new EngineProcessingDependencyException(
+      "Engine processing dependency error occurred, contact support.",
+      engineDependencyException,
+    );
+
+    tests.engineServiceMock.sendGeneration.mockRejectedValue(engineDependencyException);
+
+    // when
+    const generateTask = tests.engineProcessingService.generate(createRandomGenerationRequest()).next();
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyException);
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyException);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.sendGeneration, tests.loggingBrokerMock.logError]);
   });
 });
