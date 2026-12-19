@@ -3,12 +3,14 @@ import type { GenerationRequest } from "../../../models/foundations/engines/Gene
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
+import { InvalidGenerationOptionsProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationOptionsProcessingException.js";
 import { InvalidGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationRequestProcessingException.js";
 import { NotStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/NotStartedEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import type { EngineQuit } from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
+import type { GenerationOptions } from "../../../models/processings/engines/GenerationOptions.js";
 
 // The longest wait a Node.js timer holds.
 const LONGEST_WAIT_MILLISECONDS = 2_147_483_647;
@@ -76,6 +78,20 @@ export function validateGenerationRequest(generationRequest: GenerationRequest, 
     [
       { condition: promptLength >= maxContext, message: `The prompt leaves no room in the engine's context of ${maxContext} tokens` },
       "TokenIds",
+    ],
+  );
+}
+
+export function validateGenerationOptions(generationOptions: GenerationOptions): void {
+  validate(
+    new InvalidGenerationOptionsProcessingException("Invalid generation options. Please correct the errors and try again."),
+    [isInvalidOptionalWait(generationOptions.silenceLimitMilliseconds), "SilenceLimitMilliseconds"],
+    [
+      {
+        condition: generationOptions.onProgress !== undefined && typeof generationOptions.onProgress !== "function",
+        message: "Value must be a function",
+      },
+      "OnProgress",
     ],
   );
 }
