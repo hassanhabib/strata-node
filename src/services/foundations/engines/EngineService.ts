@@ -79,9 +79,10 @@ export class EngineService {
 
   // Closes the engine's input: an engine that missed QUIT still ends at the end of its input.
   public endEngineInput(): Promise<void> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineIsStarted(this.started);
 
       await this.processBroker.endProcessInput();
-    })();
+    });
   }
 }
