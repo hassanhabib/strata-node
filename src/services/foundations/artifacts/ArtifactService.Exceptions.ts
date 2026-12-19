@@ -1,11 +1,16 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
+import { ArtifactDependencyValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
 import { MismatchArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/MismatchArtifactChecksumException.js";
 import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
+import { NotFoundArtifactFileException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactFileException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
+
+// The file is not there, or is a folder: the caller named the wrong path.
+const NOT_FOUND_ERROR_CODES: readonly string[] = ["ENOENT", "EISDIR", "ENOTDIR"];
 
 export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
   return async <T>(logic: () => Promise<T>): Promise<T> => {
@@ -22,6 +27,15 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         throw await createAndLogValidationException(loggingBroker, error);
       }
 
+      if (hasErrorCode(error, NOT_FOUND_ERROR_CODES)) {
+        const notFoundArtifactFileException = new NotFoundArtifactFileException(
+          "Not found artifact file error occurred, fix the errors and try again.",
+          error,
+        );
+
+        throw await createAndLogDependencyValidationException(loggingBroker, notFoundArtifactFileException);
+      }
+
       throw error;
     }
   };
@@ -36,4 +50,22 @@ async function createAndLogValidationException(loggingBroker: LoggingBroker, inn
   await loggingBroker.logError(artifactValidationException);
 
   return artifactValidationException;
+}
+
+async function createAndLogDependencyValidationException(
+  loggingBroker: LoggingBroker,
+  innerError: Error,
+): Promise<ArtifactDependencyValidationException> {
+  const artifactDependencyValidationException = new ArtifactDependencyValidationException(
+    "Artifact dependency validation error occurred, fix the errors and try again.",
+    innerError,
+  );
+
+  await loggingBroker.logError(artifactDependencyValidationException);
+
+  return artifactDependencyValidationException;
+}
+
+function hasErrorCode(error: unknown, codes: readonly string[]): error is Error {
+  return error instanceof Error && "code" in error && codes.includes(String(error.code));
 }
