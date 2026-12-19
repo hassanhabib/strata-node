@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { ArtifactCheck } from "../../../models/foundations/artifacts/ArtifactCheck.js";
 import { ArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyException.js";
 import { ArtifactDependencyValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
+import { ArtifactServiceException } from "../../../models/foundations/artifacts/exceptions/ArtifactServiceException.js";
 import { FailedArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/FailedArtifactDependencyException.js";
+import { FailedArtifactServiceException } from "../../../models/foundations/artifacts/exceptions/FailedArtifactServiceException.js";
 import { NotFoundArtifactFileException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactFileException.js";
 import {
   createArtifactServiceTests,
@@ -79,6 +81,35 @@ describe("ArtifactService.verifyArtifact exceptions", () => {
     expect(tests.hashBrokerMock.calculateFileSha256).toHaveBeenCalledTimes(1);
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedArtifactDependencyException);
+    verifyNoOtherCalls(tests, [tests.hashBrokerMock.calculateFileSha256, tests.loggingBrokerMock.logError]);
+  });
+
+  it("ShouldThrowServiceExceptionOnVerifyIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createArtifactServiceTests();
+    const serviceError = new Error(createRandomString());
+
+    const failedArtifactServiceException = new FailedArtifactServiceException(
+      "Failed artifact service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedArtifactServiceException = new ArtifactServiceException(
+      "Artifact service error occurred, contact support.",
+      failedArtifactServiceException,
+    );
+
+    tests.hashBrokerMock.calculateFileSha256.mockRejectedValue(serviceError);
+
+    // when
+    const verifyArtifactTask = tests.artifactService.verifyArtifact(createRandomArtifactCheck());
+
+    // then
+    const actualError = await verifyArtifactTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedArtifactServiceException);
+    expect(tests.hashBrokerMock.calculateFileSha256).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedArtifactServiceException);
     verifyNoOtherCalls(tests, [tests.hashBrokerMock.calculateFileSha256, tests.loggingBrokerMock.logError]);
   });
 });
