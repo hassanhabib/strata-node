@@ -1,0 +1,50 @@
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { StrataClient } from "./StrataClient.js";
+
+// The real brokers against a stand-in engine that speaks Strata's line protocol. The stand-in is
+// started through a shell launcher, so these run where a shell does: Linux and macOS.
+describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
+  let folder = "";
+  let launcherPath = "";
+  let client = new StrataClient();
+
+  beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), "strata-node-"));
+    launcherPath = join(folder, "strata");
+    const fakeEnginePath = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "fakeEngine.mjs");
+    await writeFile(launcherPath, `#!/bin/sh\nexec "${process.execPath}" "${fakeEnginePath}" "$@"\n`);
+    await chmod(launcherPath, 0o755);
+  });
+
+  afterEach(async () => {
+    await client.engines.quitEngine({ quitWaitMilliseconds: 2_000, terminateWaitMilliseconds: 2_000, killWaitMilliseconds: 2_000 });
+    client = new StrataClient();
+  });
+
+  afterAll(async () => {
+    await rm(folder, { recursive: true, force: true });
+  });
+
+  it("ShouldStartGenerateAndQuitEngine", async () => {
+    // given
+    const inputEngineStart = { executablePath: launcherPath, arguments: ["--native", "pack"] };
+    const inputGenerationRequest = { tokenIds: [1, 2, 3], maxNewTokens: 5 };
+
+    // when
+    const actualEngineReady = await client.engines.startEngine(inputEngineStart);
+    const actualGenerationResult = await client.engines.generateAll(inputGenerationRequest);
+    await client.engines.quitEngine();
+
+    // then
+    expect(actualEngineReady).toMatchObject({ maxContext: 4096, capabilities: ["stop", "hold"], information: { engine: "fake", kv: "q8_0" } });
+    expect(actualEngineReady.processId).toBeGreaterThan(0);
+    expect(actualGenerationResult.tokenIds).toEqual([1001, 1002, 1003, 1001, 1002]);
+    expect(actualGenerationResult.outcome).toMatchObject({ generatedTokens: 5, promptTokens: 3, finishReason: "length" });
+  });
+});
