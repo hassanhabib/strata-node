@@ -76,4 +76,12 @@ export class EngineService {
       await this.processBroker.writeProcessText(`${formatControlLine(engineControl)}\n`);
     });
   }
+
+  // Closes the engine's input: an engine that missed QUIT still ends at the end of its input.
+  public endEngineInput(): Promise<void> {
+    return (async () => {
+
+      await this.processBroker.endProcessInput();
+    })();
+  }
 }
