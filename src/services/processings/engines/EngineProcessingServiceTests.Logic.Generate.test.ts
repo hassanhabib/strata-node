@@ -116,4 +116,41 @@ describe("EngineProcessingService.generate", () => {
       tests.engineServiceMock.retrieveEngineEvent,
     ]);
   });
+
+  it("ShouldEndEngineIfItIsSilentWhileReadToTheEnd", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    tests.engineServiceMock.sendGeneration.mockResolvedValue();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockResolvedValue(true);
+
+    setEngineEvents(tests, [
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "silent" },
+      { kind: "silent" },
+      { kind: "done", outcome: createRandomGenerationOutcome() },
+    ]);
+
+    // when
+    const generation = tests.engineProcessingService.generate(createRandomGenerationRequest(), { silenceLimitMilliseconds: 1_000 });
+    await generation.next();
+    await generation.return(undefined as never);
+
+    // then
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"], ["stop"], ["quit"]]);
+    expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledTimes(3);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendGeneration,
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.retrieveEngineEvent,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.waitForEngineExit,
+    ]);
+  });
 });
