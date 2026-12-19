@@ -11,6 +11,6 @@ export class ArtifactsClient {
   }
 
   public async verifyArtifact(artifactCheck: ArtifactCheck): Promise<ArtifactVerification> {
-      throw new Error("Not implemented.");
+      return await this.artifactService.verifyArtifact(artifactCheck);
   }
 }
