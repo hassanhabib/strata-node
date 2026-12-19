@@ -131,6 +131,7 @@ export class EngineService {
   public waitForEngineExit(timeoutMilliseconds: number): Promise<boolean> {
     return this.tryCatch(async () => {
       validateEngineTimeout(timeoutMilliseconds);
+      validateEngineIsStarted(this.started);
 
       const exited = this.processBroker.waitForProcessExit().then(() => true);
       const waited = this.timeBroker.delay(timeoutMilliseconds).then(() => false);
