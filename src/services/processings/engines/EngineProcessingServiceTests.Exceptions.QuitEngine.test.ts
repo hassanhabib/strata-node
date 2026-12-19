@@ -5,6 +5,8 @@ import { EngineValidationException } from "../../../models/foundations/engines/e
 import { InvalidEngineTimeoutException } from "../../../models/foundations/engines/exceptions/InvalidEngineTimeoutException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { EngineProcessingServiceException } from "../../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
+import { FailedEngineProcessingServiceException } from "../../../models/processings/engines/exceptions/FailedEngineProcessingServiceException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   createEngineProcessingServiceTests,
@@ -115,6 +117,46 @@ describe("EngineProcessingService.quitEngine exceptions", () => {
     expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyException);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.waitForEngineExit,
+      tests.loggingBrokerMock.logError,
+    ]);
+  });
+
+  it("ShouldThrowServiceExceptionOnQuitIfServiceErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const serviceError = new Error(createRandomString());
+
+    const failedEngineProcessingServiceException = new FailedEngineProcessingServiceException(
+      "Failed engine processing service error occurred, contact support.",
+      serviceError,
+    );
+
+    const expectedEngineProcessingServiceException = new EngineProcessingServiceException(
+      "Engine processing service error occurred, contact support.",
+      failedEngineProcessingServiceException,
+    );
+
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockRejectedValue(serviceError);
+
+    // when
+    const quitEngineTask = tests.engineProcessingService.quitEngine();
+
+    // then
+    const actualError = await quitEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingServiceException);
+    expect(tests.engineServiceMock.sendControl).toHaveBeenCalledTimes(2);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingServiceException);
 
     verifyNoOtherCalls(tests, [
       tests.engineServiceMock.sendControl,
