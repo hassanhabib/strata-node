@@ -2,7 +2,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi, type Mock } from "vitest";
 
+import { ArtifactClientValidationException } from "../../models/clients/artifacts/exceptions/ArtifactClientValidationException.js";
 import type { ArtifactCheck } from "../../models/foundations/artifacts/ArtifactCheck.js";
+import { ArtifactDependencyValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
+import { ArtifactValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import type { ArtifactService } from "../../services/foundations/artifacts/ArtifactService.js";
 import { ArtifactsClient } from "./ArtifactsClient.js";
 
@@ -18,6 +21,19 @@ function createArtifactsClientTests(): {
 
 function createRandomArtifactCheck(): ArtifactCheck {
   return { artifactPath: `/${randomUUID()}/strata.tar.gz`, fileName: "strata.tar.gz", expectedSha256: randomBytes(32).toString("hex") };
+}
+
+// Same type, message and data, all the way down the inner errors.
+function expectSameExceptionAs(actual: unknown, expected: Error): void {
+  expect(actual).toBeInstanceOf(expected.constructor);
+  const actualError = actual as Error & { data?: unknown; innerError?: unknown };
+  const expectedError = expected as Error & { data?: unknown; innerError?: unknown };
+  expect(actualError.message).toBe(expectedError.message);
+  expect(actualError.data).toEqual(expectedError.data);
+
+  if (expectedError.innerError instanceof Error) {
+    expectSameExceptionAs(actualError.innerError, expectedError.innerError);
+  }
 }
 
 describe("ArtifactsClient", () => {
@@ -42,5 +58,29 @@ describe("ArtifactsClient", () => {
     expect(actualArtifactVerification).toEqual(expectedArtifactVerification);
     expect(tests.verifyArtifactMock).toHaveBeenCalledTimes(1);
     expect(tests.verifyArtifactMock).toHaveBeenCalledWith(inputArtifactCheck);
+  });
+
+  it.each([
+    (innerError: Error) => new ArtifactValidationException(randomUUID(), innerError),
+    (innerError: Error) => new ArtifactDependencyValidationException(randomUUID(), innerError),
+  ])("ShouldThrowClientValidationExceptionOnVerifyIfValidationErrorOccurs", async (createArtifactException) => {
+    // given
+    const tests = createArtifactsClientTests();
+    const innerError = new Error(randomUUID());
+
+    const expectedException = new ArtifactClientValidationException(
+      "Artifact client validation error occurred, fix the errors and try again.",
+      innerError,
+    );
+
+    tests.verifyArtifactMock.mockRejectedValue(createArtifactException(innerError));
+
+    // when
+    const verifyArtifactTask = tests.artifactsClient.verifyArtifact(createRandomArtifactCheck());
+
+    // then
+    const actualError = await verifyArtifactTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.verifyArtifactMock).toHaveBeenCalledTimes(1);
   });
 });
