@@ -1,0 +1,31 @@
+import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
+import type { TimeBroker } from "../../../brokers/times/TimeBroker.js";
+import {
+  DEFAULT_READINESS_CEILING_MILLISECONDS,
+  DEFAULT_READINESS_WINDOW_MILLISECONDS,
+  type EngineStart,
+} from "../../../models/foundations/engines/EngineStart.js";
+import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
+import type { EngineService } from "../../foundations/engines/EngineService.js";
+
+// The engine processing: the life of one engine. It starts the engine and waits for READY,
+// runs one generation at a time and hands each token on as it arrives, stops the engine when the
+// caller aborts or walks away (always reading it to the end of the request, so a later request
+// never reads an earlier one's lines), and quits the engine: QUIT, then terminate, then kill.
+export class EngineProcessingService {
+  private readonly engineService: EngineService;
+  private readonly timeBroker: TimeBroker;
+  private readonly loggingBroker: LoggingBroker;
+
+  public constructor(engineService: EngineService, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
+    this.engineService = engineService;
+    this.timeBroker = timeBroker;
+    this.loggingBroker = loggingBroker;
+  }
+
+  public startEngine(engineStart: EngineStart): Promise<EngineReady> {
+    return (async () => {
+      throw new Error("Not implemented.");
+    })();
+  }
+}
