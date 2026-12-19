@@ -7,6 +7,13 @@ import {
 } from "../../../models/foundations/engines/EngineStart.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 import type { EngineService } from "../../foundations/engines/EngineService.js";
+import {
+  createTryCatch,
+  type TryCatch,
+} from "./EngineProcessingService.Exceptions.js";
+import {
+  validateEngineStartIsNotNull,
+} from "./EngineProcessingService.Validations.js";
 
 // The engine processing: the life of one engine. It starts the engine and waits for READY,
 // runs one generation at a time and hands each token on as it arrives, stops the engine when the
@@ -16,15 +23,18 @@ export class EngineProcessingService {
   private readonly engineService: EngineService;
   private readonly timeBroker: TimeBroker;
   private readonly loggingBroker: LoggingBroker;
+  private readonly tryCatch: TryCatch;
 
   public constructor(engineService: EngineService, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
     this.engineService = engineService;
     this.timeBroker = timeBroker;
     this.loggingBroker = loggingBroker;
+    this.tryCatch = createTryCatch(this.loggingBroker);
   }
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineStartIsNotNull(engineStart);
       const readinessWindow = engineStart.readinessWindowMilliseconds ?? DEFAULT_READINESS_WINDOW_MILLISECONDS;
       const readinessCeiling = engineStart.readinessCeilingMilliseconds ?? DEFAULT_READINESS_CEILING_MILLISECONDS;
       await this.engineService.startEngine(engineStart);
@@ -58,6 +68,6 @@ export class EngineProcessingService {
             break;
         }
       }
-    })();
+    });
   }
 }
