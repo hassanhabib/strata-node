@@ -16,8 +16,9 @@ export class ArtifactService {
 
   public verifyArtifact(artifactCheck: ArtifactCheck): Promise<ArtifactVerification> {
     return (async () => {
+      const actualSha256 = await this.hashBroker.calculateFileSha256(artifactCheck.artifactPath);
 
-      return { artifactPath: "", fileName: "", sha256: "" };
+      return { artifactPath: artifactCheck.artifactPath, fileName: artifactCheck.fileName, sha256: actualSha256 };
     })();
   }
 }
