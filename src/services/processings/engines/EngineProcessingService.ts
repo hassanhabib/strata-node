@@ -6,6 +6,7 @@ import {
   DEFAULT_READINESS_WINDOW_MILLISECONDS,
   type EngineStart,
 } from "../../../models/foundations/engines/EngineStart.js";
+import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   DEFAULT_KILL_WAIT_MILLISECONDS,
@@ -56,6 +57,7 @@ export class EngineProcessingService {
       this.engineStarted = true;
       const startedAt = this.timeBroker.retrieveCurrentMilliseconds();
       const information: Record<string, string> = {};
+      const errors: string[] = [];
 
       for (;;) {
         const remaining = Math.ceil(readinessCeiling - (this.timeBroker.retrieveCurrentMilliseconds() - startedAt));
@@ -66,6 +68,10 @@ export class EngineProcessingService {
         switch (engineEvent.kind) {
           case "information":
             Object.assign(information, engineEvent.values);
+            break;
+
+          case "error":
+            errors.push(engineEvent.message);
             break;
 
           case "ready": {
@@ -80,6 +86,11 @@ export class EngineProcessingService {
 
             return engineReady;
           }
+
+          case "ended":
+            throw new NotReadyEngineProcessingException(
+              `The engine ended before it was ready (exit code ${engineEvent.exitCode ?? "none"})${formatErrors(errors)}.`,
+            );
 
           default:
             break;
@@ -139,4 +150,8 @@ export class EngineProcessingService {
       await this.loggingBroker.logWarning(`The engine did not take a quit line: ${error.message}`);
     }
   }
+}
+
+function formatErrors(errors: readonly string[]): string {
+  return errors.length === 0 ? "" : `: ${errors.join("; ")}`;
 }

@@ -4,6 +4,7 @@ import { EngineProcessingDependencyException } from "../../../models/processings
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
+import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 
@@ -33,6 +34,7 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
   // The engine itself failed: it never got ready, failed fatally, ended, went silent or would not end.
   if (
     error instanceof UnendedEngineProcessingException ||
+    error instanceof NotReadyEngineProcessingException ||
     false
   ) {
     return await createAndLogDependencyException(loggingBroker, error);
