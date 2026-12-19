@@ -34,6 +34,7 @@ import {
   validateEngineQuit,
   validateEngineStart,
   validateEngineStartIsNotNull,
+  validateGenerationRequest,
   validateGenerationRequestIsNotNull,
 } from "./EngineProcessingService.Validations.js";
 
@@ -166,7 +167,8 @@ export class EngineProcessingService {
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
     validateGenerationRequestIsNotNull(generationRequest);
-    validateEngineIsReady(this.engineReady);
+    const engineReady = validateEngineIsReady(this.engineReady);
+    validateGenerationRequest(generationRequest, engineReady.maxContext);
     const silenceLimit = generationOptions.silenceLimitMilliseconds ?? DEFAULT_SILENCE_LIMIT_MILLISECONDS;
     let stopped = false;
     let finished = false;

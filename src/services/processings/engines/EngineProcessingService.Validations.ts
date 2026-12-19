@@ -3,6 +3,7 @@ import type { GenerationRequest } from "../../../models/foundations/engines/Gene
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
+import { InvalidGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationRequestProcessingException.js";
 import { NotStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/NotStartedEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
@@ -65,6 +66,18 @@ export function validateEngineIsReady(engineReady: EngineReady | undefined): Eng
   }
 
   return engineReady;
+}
+
+export function validateGenerationRequest(generationRequest: GenerationRequest, maxContext: number): void {
+  const promptLength = Array.isArray(generationRequest.tokenIds) ? generationRequest.tokenIds.length : 0;
+
+  validate(
+    new InvalidGenerationRequestProcessingException("Invalid generation request. Please correct the errors and try again."),
+    [
+      { condition: promptLength >= maxContext, message: `The prompt leaves no room in the engine's context of ${maxContext} tokens` },
+      "TokenIds",
+    ],
+  );
 }
 
 function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {
