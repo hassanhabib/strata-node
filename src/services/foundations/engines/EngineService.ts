@@ -121,6 +121,7 @@ export class EngineService {
   public signalEngine(engineSignal: EngineSignal): Promise<void> {
     return this.tryCatch(async () => {
       validateEngineSignal(engineSignal);
+      validateEngineIsStarted(this.started);
 
       await this.processBroker.signalProcess(toProcessSignal(engineSignal));
     });
