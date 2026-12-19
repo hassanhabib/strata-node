@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { EngineClientDependencyException } from "../models/clients/engines/exceptions/EngineClientDependencyException.js";
 import { EngineClientValidationException } from "../models/clients/engines/exceptions/EngineClientValidationException.js";
 import { RefusedGenerationProcessingException } from "../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
+import { NotReadyEngineProcessingException } from "../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
 import { StrataClient } from "./StrataClient.js";
 
 // The real brokers against a stand-in engine that speaks Strata's line protocol. The stand-in is
@@ -91,5 +93,17 @@ describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
     expect((actualError as EngineClientValidationException).innerError).toBeInstanceOf(RefusedGenerationProcessingException);
     const afterRefusal = await client.engines.generateAll({ tokenIds: [7], maxNewTokens: 2 });
     expect(afterRefusal.tokenIds).toEqual([1007, 1007]);
+  });
+
+  it("ShouldThrowClientDependencyExceptionIfEngineFailsToStart", async () => {
+    // when
+    const startTask = client.engines.startEngine({ executablePath: launcherPath, arguments: ["--fail-start"] });
+
+    // then
+    const actualError = await startTask.catch((error: unknown) => error);
+    expect(actualError).toBeInstanceOf(EngineClientDependencyException);
+    const innerError = (actualError as EngineClientDependencyException).innerError;
+    expect(innerError).toBeInstanceOf(NotReadyEngineProcessingException);
+    expect(innerError.message).toBe("The engine ended before it was ready (exit code 3): cudaMalloc failed: out of memory.");
   });
 });
