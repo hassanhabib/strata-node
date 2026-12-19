@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
+import { InvalidEngineTimeoutException } from "../../../models/foundations/engines/exceptions/InvalidEngineTimeoutException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
+import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   createEngineProcessingServiceTests,
+  createRandomString,
   expectSameExceptionAs,
   startEngine,
   verifyNoOtherCalls,
@@ -43,6 +47,42 @@ describe("EngineProcessingService.quitEngine exceptions", () => {
       tests.engineServiceMock.sendControl,
       tests.engineServiceMock.endEngineInput,
       tests.engineServiceMock.signalEngine,
+      tests.engineServiceMock.waitForEngineExit,
+      tests.loggingBrokerMock.logError,
+    ]);
+  });
+
+  it("ShouldThrowDependencyValidationExceptionOnQuitIfEngineValidationErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const invalidEngineTimeoutException = new InvalidEngineTimeoutException(createRandomString());
+    const engineValidationException = new EngineValidationException(createRandomString(), invalidEngineTimeoutException);
+
+    const expectedEngineProcessingDependencyValidationException = new EngineProcessingDependencyValidationException(
+      "Engine processing dependency validation error occurred, fix the errors and try again.",
+      invalidEngineTimeoutException,
+    );
+
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockRejectedValue(engineValidationException);
+
+    // when
+    const quitEngineTask = tests.engineProcessingService.quitEngine();
+
+    // then
+    const actualError = await quitEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyValidationException);
+    expect(tests.engineServiceMock.sendControl).toHaveBeenCalledTimes(2);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyValidationException);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
       tests.engineServiceMock.waitForEngineExit,
       tests.loggingBrokerMock.logError,
     ]);
