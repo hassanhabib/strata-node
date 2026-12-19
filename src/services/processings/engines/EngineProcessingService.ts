@@ -62,6 +62,14 @@ export class EngineProcessingService {
       for (;;) {
         const remaining = Math.ceil(readinessCeiling - (this.timeBroker.retrieveCurrentMilliseconds() - startedAt));
 
+        if (remaining <= 0) {
+          await this.endEngine({});
+
+          throw new NotReadyEngineProcessingException(
+            `The engine was not ready within ${toSeconds(readinessCeiling)} s; it was ended.`,
+          );
+        }
+
         const wait = Math.min(readinessWindow, remaining);
         const engineEvent = await this.engineService.retrieveEngineEvent(wait);
 
@@ -93,6 +101,11 @@ export class EngineProcessingService {
             );
 
           case "silent":
+            if (wait < readinessWindow) {
+              // The wait was cut short by the ceiling; the next turn ends the engine.
+              break;
+            }
+
             await this.endEngine({});
 
             throw new NotReadyEngineProcessingException(
