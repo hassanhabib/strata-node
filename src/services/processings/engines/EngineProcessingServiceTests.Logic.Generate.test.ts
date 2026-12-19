@@ -85,4 +85,35 @@ describe("EngineProcessingService.generate", () => {
       tests.engineServiceMock.retrieveEngineEvent,
     ]);
   });
+
+  it("ShouldStopAndReadEngineToTheEndIfCallerStopsReading", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    tests.engineServiceMock.sendGeneration.mockResolvedValue();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+
+    setEngineEvents(tests, [
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "done", outcome: createRandomGenerationOutcome() },
+    ]);
+
+    // when
+    const generation = tests.engineProcessingService.generate(createRandomGenerationRequest());
+    await generation.next();
+    await generation.return(undefined as never);
+
+    // then
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"]]);
+    expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledTimes(4);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendGeneration,
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.retrieveEngineEvent,
+    ]);
+  });
 });
