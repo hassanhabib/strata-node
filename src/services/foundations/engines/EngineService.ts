@@ -11,6 +11,7 @@ import {
 import {
   validateEngineStart,
   validateEngineStartIsNotNull,
+  validateGenerationRequestIsNotNull,
 } from "./EngineService.Validations.js";
 
 // The engine foundation: one Strata engine process and its line protocol. It starts the engine
@@ -50,9 +51,10 @@ export class EngineService {
   }
 
   public sendGeneration(generationRequest: GenerationRequest): Promise<void> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateGenerationRequestIsNotNull(generationRequest);
 
       await this.processBroker.writeProcessText(`${formatGenerationLine(generationRequest)}\n`);
-    })();
+    });
   }
 }

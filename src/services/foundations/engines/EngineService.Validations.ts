@@ -1,6 +1,8 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
+import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
+import { NullGenerationRequestException } from "../../../models/foundations/engines/exceptions/NullGenerationRequestException.js";
 import { SERVE_ARGUMENT } from "./EngineService.Protocol.js";
 
 interface ValidationRule {
@@ -31,6 +33,14 @@ export function validateEngineStart(engineStart: EngineStart): void {
     [isInvalidOptionalText(engineStart.errorLogPath), "ErrorLogPath"],
     [isInvalidEnvironment(engineStart.environment), "Environment"],
   );
+}
+
+export function validateGenerationRequestIsNotNull(
+  generationRequest: GenerationRequest | null | undefined,
+): asserts generationRequest is GenerationRequest {
+  if (generationRequest === null || generationRequest === undefined) {
+    throw new NullGenerationRequestException("Generation request is null.");
+  }
 }
 
 function validate(exception: DataListException, ...entries: readonly ValidationEntry[]): void {

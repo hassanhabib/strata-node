@@ -8,6 +8,7 @@ import { FailedEngineServiceException } from "../../../models/foundations/engine
 import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
+import { NullGenerationRequestException } from "../../../models/foundations/engines/exceptions/NullGenerationRequestException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
 
@@ -26,6 +27,7 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
       if (
         error instanceof NullEngineStartException ||
         error instanceof InvalidEngineStartException ||
+        error instanceof NullGenerationRequestException ||
         false
       ) {
         throw await createAndLogValidationException(loggingBroker, error);
