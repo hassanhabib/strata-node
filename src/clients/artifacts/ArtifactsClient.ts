@@ -1,4 +1,5 @@
 import { ArtifactClientDependencyException } from "../../models/clients/artifacts/exceptions/ArtifactClientDependencyException.js";
+import { ArtifactClientServiceException } from "../../models/clients/artifacts/exceptions/ArtifactClientServiceException.js";
 import { ArtifactClientValidationException } from "../../models/clients/artifacts/exceptions/ArtifactClientValidationException.js";
 import type { ArtifactCheck } from "../../models/foundations/artifacts/ArtifactCheck.js";
 import type { ArtifactVerification } from "../../models/foundations/artifacts/ArtifactVerification.js";
@@ -34,5 +35,8 @@ function toClientException(error: unknown): unknown {
     return new ArtifactClientDependencyException("Artifact client dependency error occurred, contact support.", error.innerError);
   }
 
-  return error;
+  return new ArtifactClientServiceException(
+    "Artifact client service error occurred, contact support.",
+    error instanceof Error ? error : new Error(String(error)),
+  );
 }
