@@ -1,5 +1,6 @@
 import type { ArtifactCheck } from "../../../models/foundations/artifacts/ArtifactCheck.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
+import { MismatchArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/MismatchArtifactChecksumException.js";
 import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 
@@ -44,6 +45,18 @@ export function validateChecksumIsListed(expectedSha256: string | undefined, fil
     notFoundArtifactChecksumException.upsertDataList("FileName", `No checksum is listed for ${fileName}`);
 
     throw notFoundArtifactChecksumException;
+  }
+}
+
+export function validateChecksumMatches(actualSha256: string, expectedSha256: string, fileName: string): void {
+  if (actualSha256 !== expectedSha256) {
+    const mismatchArtifactChecksumException = new MismatchArtifactChecksumException(
+      "Artifact checksum does not match. Please correct the errors and try again.",
+    );
+
+    mismatchArtifactChecksumException.upsertDataList("Sha256", `The bytes of ${fileName} do not match its listed digest`);
+
+    throw mismatchArtifactChecksumException;
   }
 }
 

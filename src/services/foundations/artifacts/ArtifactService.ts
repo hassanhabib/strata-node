@@ -6,6 +6,7 @@ import { createTryCatch, type TryCatch } from "./ArtifactService.Exceptions.js";
 import {
   validateArtifactCheck,
   validateArtifactCheckIsNotNull,
+  validateChecksumMatches,
   validateChecksumIsListed,
 } from "./ArtifactService.Validations.js";
 
@@ -30,6 +31,7 @@ export class ArtifactService {
 
       validateChecksumIsListed(expectedSha256, artifactCheck.fileName);
       const actualSha256 = await this.hashBroker.calculateFileSha256(artifactCheck.artifactPath);
+      validateChecksumMatches(actualSha256, expectedSha256, artifactCheck.fileName);
 
       return { artifactPath: artifactCheck.artifactPath, fileName: artifactCheck.fileName, sha256: actualSha256 };
     });

@@ -1,6 +1,7 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
+import { MismatchArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/MismatchArtifactChecksumException.js";
 import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 
@@ -15,6 +16,7 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         error instanceof NullArtifactCheckException ||
         error instanceof InvalidArtifactCheckException ||
         error instanceof NotFoundArtifactChecksumException ||
+        error instanceof MismatchArtifactChecksumException ||
         false
       ) {
         throw await createAndLogValidationException(loggingBroker, error);
