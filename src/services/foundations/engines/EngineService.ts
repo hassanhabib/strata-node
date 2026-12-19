@@ -2,12 +2,14 @@ import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import type { ProcessBroker } from "../../../brokers/processes/ProcessBroker.js";
 import type { TimeBroker } from "../../../brokers/times/TimeBroker.js";
 import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
+import type { EngineEvent } from "../../../models/foundations/engines/EngineEvent.js";
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { createTryCatch, type TryCatch } from "./EngineService.Exceptions.js";
 import {
   formatControlLine,
   formatGenerationLine,
+  parseEngineLine,
   SERVE_ARGUMENT,
 } from "./EngineService.Protocol.js";
 import {
@@ -28,6 +30,8 @@ export class EngineService {
   private readonly loggingBroker: LoggingBroker;
   private readonly tryCatch: TryCatch;
   private started = false;
+  // A read that outlived its wait stays pending, so the next read takes that same line.
+  private pendingLine: Promise<IteratorResult<string, undefined>> | undefined;
 
   public constructor(processBroker: ProcessBroker, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
     this.processBroker = processBroker;
@@ -55,6 +59,7 @@ export class EngineService {
       }
 
       this.started = true;
+      this.pendingLine = undefined;
     });
   }
 
@@ -84,5 +89,18 @@ export class EngineService {
 
       await this.processBroker.endProcessInput();
     });
+  }
+
+  public retrieveEngineEvent(timeoutMilliseconds: number): Promise<EngineEvent> {
+    return (async () => {
+
+      this.pendingLine = this.processBroker.readProcessLine();
+      const silence = this.timeBroker.delay(timeoutMilliseconds).then(() => undefined);
+      const line = (await Promise.race([this.pendingLine, silence])) as IteratorResult<string, undefined>;
+
+      this.pendingLine = undefined;
+
+      return parseEngineLine(line.value as string);
+    })();
   }
 }
