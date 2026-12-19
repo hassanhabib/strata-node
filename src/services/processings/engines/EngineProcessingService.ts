@@ -9,6 +9,7 @@ import {
 import type { GenerationOutcome } from "../../../models/foundations/engines/GenerationOutcome.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
+import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   DEFAULT_KILL_WAIT_MILLISECONDS,
@@ -201,6 +202,11 @@ export class EngineProcessingService {
             finished = true;
 
             return engineEvent.outcome;
+
+          case "error":
+            finished = true;
+
+            throw new RefusedGenerationProcessingException(`The engine refused the request: ${engineEvent.message}`);
 
           default:
             break;

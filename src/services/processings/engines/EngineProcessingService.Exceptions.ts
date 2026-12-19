@@ -17,6 +17,7 @@ import { NotReadyEngineProcessingException } from "../../../models/processings/e
 import { NotStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/NotStartedEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
+import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
@@ -56,6 +57,11 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     false
   ) {
     return await createAndLogValidationException(loggingBroker, error);
+  }
+
+  // The engine read the request and refused it: the request is what must change.
+  if (error instanceof RefusedGenerationProcessingException) {
+    return await createAndLogDependencyValidationException(loggingBroker, error);
   }
 
   if (error instanceof EngineValidationException || error instanceof EngineDependencyValidationException) {
