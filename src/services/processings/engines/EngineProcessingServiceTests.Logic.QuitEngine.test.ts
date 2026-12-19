@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
 import {
   createEngineProcessingServiceTests,
   createRandomNumber,
+  createRandomString,
   startEngine,
   verifyNoOtherCalls,
 } from "./EngineProcessingServiceTests.js";
@@ -112,5 +114,33 @@ describe("EngineProcessingService.quitEngine", () => {
 
     // then
     verifyNoOtherCalls(tests, []);
+  });
+
+  it("ShouldQuitEngineIfItsInputIsAlreadyClosed", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const inputEngineQuit = createRandomEngineQuit();
+    const engineDependencyException = new EngineDependencyException(createRandomString(), new Error(createRandomString()));
+    const expectedWarning = `The engine did not take a quit line: ${engineDependencyException.message}`;
+    tests.engineServiceMock.sendControl.mockRejectedValue(engineDependencyException);
+    tests.engineServiceMock.endEngineInput.mockRejectedValue(engineDependencyException);
+    tests.engineServiceMock.waitForEngineExit.mockResolvedValue(true);
+
+    // when
+    await tests.engineProcessingService.quitEngine(inputEngineQuit);
+
+    // then
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"], ["quit"]]);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit.mock.calls).toEqual([[inputEngineQuit.quitWaitMilliseconds]]);
+    expect(tests.loggingBrokerMock.logWarning.mock.calls).toEqual([[expectedWarning], [expectedWarning], [expectedWarning]]);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.waitForEngineExit,
+      tests.loggingBrokerMock.logWarning,
+    ]);
   });
 });
