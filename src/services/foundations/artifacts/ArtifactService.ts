@@ -27,7 +27,10 @@ export class ArtifactService {
     return this.tryCatch(async () => {
       validateArtifactCheckIsNotNull(artifactCheck);
       validateArtifactCheck(artifactCheck);
-      const expectedSha256 = findListedSha256(artifactCheck.checksumsText ?? "", artifactCheck.fileName);
+      const expectedSha256 =
+        artifactCheck.expectedSha256 !== undefined
+          ? artifactCheck.expectedSha256.toLowerCase()
+          : findListedSha256(artifactCheck.checksumsText ?? "", artifactCheck.fileName);
 
       validateChecksumIsListed(expectedSha256, artifactCheck.fileName);
       const actualSha256 = await this.hashBroker.calculateFileSha256(artifactCheck.artifactPath);
