@@ -152,8 +152,10 @@ export class EngineProcessingService {
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
     let stopped = false;
+    let finished = false;
     await this.engineService.sendGeneration(generationRequest);
 
+    try {
       for (;;) {
         if (generationOptions.signal?.aborted === true && !stopped) {
           stopped = true;
@@ -175,6 +177,7 @@ export class EngineProcessingService {
             break;
 
           case "done":
+            finished = true;
 
             return engineEvent.outcome;
 
@@ -182,6 +185,27 @@ export class EngineProcessingService {
             break;
         }
       }
+    } finally {
+      if (!finished) {
+        // The caller walked away mid-generation: stop the engine and read it to the end of this
+        // request, so its remaining lines never reach the next one.
+        await this.drainGeneration(stopped);
+      }
+    }
+  }
+
+  private async drainGeneration(stopped: boolean): Promise<void> {
+    if (!stopped) {
+      await this.engineService.sendControl("stop");
+    }
+
+    for (;;) {
+      const engineEvent = await this.engineService.retrieveEngineEvent(POLL_MILLISECONDS);
+
+      if (engineEvent.kind === "done" || engineEvent.kind === "error" || engineEvent.kind === "ended") {
+        return;
+      }
+    }
   }
 
   // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
