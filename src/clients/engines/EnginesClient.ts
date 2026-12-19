@@ -10,6 +10,7 @@ import { EngineProcessingServiceException } from "../../models/processings/engin
 import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import type { EngineReady } from "../../models/processings/engines/EngineReady.js";
 import type { GenerationOptions } from "../../models/processings/engines/GenerationOptions.js";
+import type { GenerationResult } from "../../models/processings/engines/GenerationResult.js";
 import type { EngineProcessingService } from "../../services/processings/engines/EngineProcessingService.js";
 
 // The engines client: what a host calls to run a Strata engine. It hands each call to the engine
@@ -28,6 +29,10 @@ export class EnginesClient {
 
   public generate(generationRequest: GenerationRequest, generationOptions?: GenerationOptions): AsyncGenerator<number, GenerationOutcome, undefined> {
     return tryCatchStream(() => this.engineProcessingService.generate(generationRequest, generationOptions));
+  }
+
+  public generateAll(generationRequest: GenerationRequest, generationOptions?: GenerationOptions): Promise<GenerationResult> {
+    return tryCatch(() => this.engineProcessingService.generateAll(generationRequest, generationOptions));
   }
 }
 
