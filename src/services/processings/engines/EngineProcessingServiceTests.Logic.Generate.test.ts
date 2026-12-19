@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -152,5 +153,36 @@ describe("EngineProcessingService.generate", () => {
       tests.engineServiceMock.endEngineInput,
       tests.engineServiceMock.waitForEngineExit,
     ]);
+  });
+
+  it("ShouldGenerateOneRequestAtATime", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const firstGenerationRequest = createRandomGenerationRequest();
+    const secondGenerationRequest = createRandomGenerationRequest();
+    tests.engineServiceMock.sendGeneration.mockResolvedValue();
+
+    setEngineEvents(tests, [
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "done", outcome: createRandomGenerationOutcome() },
+      { kind: "done", outcome: createRandomGenerationOutcome() },
+    ]);
+
+    // when
+    const firstGeneration = tests.engineProcessingService.generate(firstGenerationRequest);
+    const secondGeneration = tests.engineProcessingService.generate(secondGenerationRequest);
+    await firstGeneration.next();
+    const secondNext = secondGeneration.next();
+    await setImmediate();
+    const sentWhileFirstRuns = tests.engineServiceMock.sendGeneration.mock.calls.length;
+    await readGeneration(firstGeneration);
+    await secondNext;
+
+    // then
+    expect(sentWhileFirstRuns).toBe(1);
+    expect(tests.engineServiceMock.sendGeneration.mock.calls).toEqual([[firstGenerationRequest], [secondGenerationRequest]]);
+    expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledTimes(3);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.sendGeneration, tests.engineServiceMock.retrieveEngineEvent]);
   });
 });
