@@ -139,4 +139,11 @@ export class EngineService {
       return await Promise.race([exited, waited]);
     });
   }
+
+  public retrieveEngineProcessId(): Promise<number | undefined> {
+    return (async () => {
+
+      return this.processBroker.selectProcessId();
+    })();
+  }
 }
