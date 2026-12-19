@@ -32,6 +32,7 @@ export class EngineProcessingService {
   private readonly timeBroker: TimeBroker;
   private readonly loggingBroker: LoggingBroker;
   private readonly tryCatch: TryCatch;
+  private engineStarted = false;
   private engineReady: EngineReady | undefined;
 
   public constructor(engineService: EngineService, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
@@ -49,6 +50,7 @@ export class EngineProcessingService {
       const readinessWindow = engineStart.readinessWindowMilliseconds ?? DEFAULT_READINESS_WINDOW_MILLISECONDS;
       const readinessCeiling = engineStart.readinessCeilingMilliseconds ?? DEFAULT_READINESS_CEILING_MILLISECONDS;
       await this.engineService.startEngine(engineStart);
+      this.engineStarted = true;
       const startedAt = this.timeBroker.retrieveCurrentMilliseconds();
       const information: Record<string, string> = {};
 
@@ -86,6 +88,10 @@ export class EngineProcessingService {
   public quitEngine(engineQuit: EngineQuit = {}): Promise<void> {
     return (async () => {
 
+      if (!this.engineStarted) {
+        return;
+      }
+
       await this.endEngine(engineQuit);
     })();
   }
@@ -96,6 +102,7 @@ export class EngineProcessingService {
     await this.engineService.sendControl("stop");
     await this.engineService.sendControl("quit");
     await this.engineService.endEngineInput();
+    this.engineStarted = false;
     this.engineReady = undefined;
 
     if (await this.engineService.waitForEngineExit(engineQuit.quitWaitMilliseconds ?? DEFAULT_QUIT_WAIT_MILLISECONDS)) {
