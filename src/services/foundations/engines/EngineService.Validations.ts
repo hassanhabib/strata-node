@@ -3,6 +3,7 @@ import type { EngineStart } from "../../../models/foundations/engines/EngineStar
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { InvalidEngineControlException } from "../../../models/foundations/engines/exceptions/InvalidEngineControlException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
+import { InvalidEngineTimeoutException } from "../../../models/foundations/engines/exceptions/InvalidEngineTimeoutException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
 import { NotStartedEngineException } from "../../../models/foundations/engines/exceptions/NotStartedEngineException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
@@ -76,6 +77,14 @@ export function validateEngineControl(engineControl: EngineControl): void {
   validate(
     new InvalidEngineControlException("Invalid engine control. Please correct the errors and try again."),
     [{ condition: engineControl !== "stop" && engineControl !== "quit", message: "Value must be stop or quit" }, "EngineControl"],
+  );
+}
+
+export function validateEngineTimeout(timeoutMilliseconds: number): void {
+  validate(
+    new InvalidEngineTimeoutException("Invalid engine timeout. Please correct the errors and try again."),
+    // The longest wait a Node.js timer holds.
+    [isInvalidNumber(timeoutMilliseconds, 1, 2_147_483_647), "TimeoutMilliseconds"],
   );
 }
 

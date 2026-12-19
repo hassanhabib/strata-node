@@ -17,6 +17,7 @@ import {
   validateEngineIsStarted,
   validateEngineStart,
   validateEngineStartIsNotNull,
+  validateEngineTimeout,
   validateGenerationRequest,
   validateGenerationRequestIsNotNull,
 } from "./EngineService.Validations.js";
@@ -92,7 +93,8 @@ export class EngineService {
   }
 
   public retrieveEngineEvent(timeoutMilliseconds: number): Promise<EngineEvent> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineTimeout(timeoutMilliseconds);
 
       this.pendingLine ??= this.processBroker.readProcessLine();
       const silence = this.timeBroker.delay(timeoutMilliseconds).then(() => undefined);
@@ -109,6 +111,6 @@ export class EngineService {
       }
 
       return parseEngineLine(line.value);
-    })();
+    });
   }
 }
