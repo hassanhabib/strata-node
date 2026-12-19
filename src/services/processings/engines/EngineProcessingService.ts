@@ -151,14 +151,22 @@ export class EngineProcessingService {
     generationRequest: GenerationRequest,
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
+    let stopped = false;
     await this.engineService.sendGeneration(generationRequest);
 
       for (;;) {
+        if (generationOptions.signal?.aborted === true && !stopped) {
+          stopped = true;
+          await this.engineService.sendControl("stop");
+        }
+
         const engineEvent = await this.engineService.retrieveEngineEvent(POLL_MILLISECONDS);
 
         switch (engineEvent.kind) {
           case "token":
+            if (!stopped) {
               yield engineEvent.tokenId;
+            }
 
             break;
 
