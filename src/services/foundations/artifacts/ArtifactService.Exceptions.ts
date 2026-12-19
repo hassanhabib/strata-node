@@ -1,8 +1,10 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { ArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyException.js";
 import { ArtifactDependencyValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
+import { ArtifactServiceException } from "../../../models/foundations/artifacts/exceptions/ArtifactServiceException.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import { FailedArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/FailedArtifactDependencyException.js";
+import { FailedArtifactServiceException } from "../../../models/foundations/artifacts/exceptions/FailedArtifactServiceException.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
 import { MismatchArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/MismatchArtifactChecksumException.js";
 import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
@@ -47,7 +49,12 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         throw await createAndLogDependencyException(loggingBroker, failedArtifactDependencyException);
       }
 
-      throw error;
+      const failedArtifactServiceException = new FailedArtifactServiceException(
+        "Failed artifact service error occurred, contact support.",
+        error instanceof Error ? error : new Error(String(error)),
+      );
+
+      throw await createAndLogServiceException(loggingBroker, failedArtifactServiceException);
     }
   };
 }
@@ -90,4 +97,11 @@ async function createAndLogDependencyException(loggingBroker: LoggingBroker, inn
 
 function hasAnyErrorCode(error: unknown): error is Error {
   return error instanceof Error && "code" in error && typeof error.code === "string";
+}
+
+async function createAndLogServiceException(loggingBroker: LoggingBroker, innerError: Error): Promise<ArtifactServiceException> {
+  const artifactServiceException = new ArtifactServiceException("Artifact service error occurred, contact support.", innerError);
+  await loggingBroker.logError(artifactServiceException);
+
+  return artifactServiceException;
 }
