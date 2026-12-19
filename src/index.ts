@@ -4,6 +4,7 @@ export { StrataClient, type StrataClientOptions } from "./clients/StrataClient.j
 export type { EnginesClient } from "./clients/engines/EnginesClient.js";
 export type { ArtifactsClient } from "./clients/artifacts/ArtifactsClient.js";
 export type { Logger } from "./models/brokers/loggings/Logger.js";
+export { STRATA_NODE_VERSION, STRATA_UPSTREAM_COMMIT, STRATA_UPSTREAM_TAG } from "./Version.js";
 
 export type { EngineStart } from "./models/foundations/engines/EngineStart.js";
 export type { GenerationRequest } from "./models/foundations/engines/GenerationRequest.js";
