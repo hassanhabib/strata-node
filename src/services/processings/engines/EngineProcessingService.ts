@@ -25,7 +25,39 @@ export class EngineProcessingService {
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
     return (async () => {
-      throw new Error("Not implemented.");
+      const readinessWindow = engineStart.readinessWindowMilliseconds ?? DEFAULT_READINESS_WINDOW_MILLISECONDS;
+      const readinessCeiling = engineStart.readinessCeilingMilliseconds ?? DEFAULT_READINESS_CEILING_MILLISECONDS;
+      await this.engineService.startEngine(engineStart);
+      const startedAt = this.timeBroker.retrieveCurrentMilliseconds();
+      const information: Record<string, string> = {};
+
+      for (;;) {
+        const remaining = Math.ceil(readinessCeiling - (this.timeBroker.retrieveCurrentMilliseconds() - startedAt));
+
+        const wait = Math.min(readinessWindow, remaining);
+        const engineEvent = await this.engineService.retrieveEngineEvent(wait);
+
+        switch (engineEvent.kind) {
+          case "information":
+            Object.assign(information, engineEvent.values);
+            break;
+
+          case "ready": {
+            const engineReady: EngineReady = {
+              maxContext: engineEvent.maxContext,
+              capabilities: engineEvent.capabilities,
+              information,
+              processId: await this.engineService.retrieveEngineProcessId(),
+            };
+
+
+            return engineReady;
+          }
+
+          default:
+            break;
+        }
+      }
     })();
   }
 }
