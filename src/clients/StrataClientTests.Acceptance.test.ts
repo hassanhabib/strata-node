@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { EngineClientValidationException } from "../models/clients/engines/exceptions/EngineClientValidationException.js";
+import { RefusedGenerationProcessingException } from "../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
 import { StrataClient } from "./StrataClient.js";
 
 // The real brokers against a stand-in engine that speaks Strata's line protocol. The stand-in is
@@ -74,5 +76,20 @@ describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
         abortController.abort();
       }
     }
+  });
+
+  it("ShouldThrowClientValidationExceptionIfEngineRefusesRequest", async () => {
+    // given
+    await client.engines.startEngine({ executablePath: launcherPath, arguments: [] });
+
+    // when
+    const generationTask = client.engines.generateAll({ tokenIds: [5, 666], maxNewTokens: 4 });
+
+    // then
+    const actualError = await generationTask.catch((error: unknown) => error);
+    expect(actualError).toBeInstanceOf(EngineClientValidationException);
+    expect((actualError as EngineClientValidationException).innerError).toBeInstanceOf(RefusedGenerationProcessingException);
+    const afterRefusal = await client.engines.generateAll({ tokenIds: [7], maxNewTokens: 2 });
+    expect(afterRefusal.tokenIds).toEqual([1007, 1007]);
   });
 });
