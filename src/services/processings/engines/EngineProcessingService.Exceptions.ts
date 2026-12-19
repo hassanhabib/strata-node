@@ -1,5 +1,6 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
+import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
@@ -17,6 +18,7 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
 async function localiseException(loggingBroker: LoggingBroker, error: unknown): Promise<unknown> {
   if (
     error instanceof NullEngineStartProcessingException ||
+    error instanceof InvalidEngineStartProcessingException ||
     false
   ) {
     return await createAndLogValidationException(loggingBroker, error);

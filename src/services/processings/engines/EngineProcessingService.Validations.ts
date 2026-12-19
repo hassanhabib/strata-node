@@ -1,8 +1,48 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
+import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+
+// The longest wait a Node.js timer holds.
+const LONGEST_WAIT_MILLISECONDS = 2_147_483_647;
+
+interface ValidationRule {
+  readonly condition: boolean;
+  readonly message: string;
+}
+
+interface DataListException {
+  upsertDataList(key: string, value: string): void;
+  throwIfContainsErrors(): void;
+}
 
 export function validateEngineStartIsNotNull(engineStart: EngineStart | null | undefined): asserts engineStart is EngineStart {
   if (engineStart === null || engineStart === undefined) {
     throw new NullEngineStartProcessingException("Engine start is null.");
   }
+}
+
+export function validateEngineStart(engineStart: EngineStart): void {
+  validate(
+    new InvalidEngineStartProcessingException("Invalid engine start. Please correct the errors and try again."),
+    [isInvalidOptionalWait(engineStart.readinessWindowMilliseconds), "ReadinessWindowMilliseconds"],
+    [isInvalidOptionalWait(engineStart.readinessCeilingMilliseconds), "ReadinessCeilingMilliseconds"],
+  );
+}
+
+function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {
+  for (const [rule, parameter] of entries) {
+    if (rule.condition) {
+      exception.upsertDataList(parameter, rule.message);
+    }
+  }
+
+  exception.throwIfContainsErrors();
+}
+
+function isInvalidOptionalWait(milliseconds: number | undefined): ValidationRule {
+  return {
+    condition:
+      milliseconds !== undefined && (!Number.isSafeInteger(milliseconds) || milliseconds < 1 || milliseconds > LONGEST_WAIT_MILLISECONDS),
+    message: `Value must be a whole number between 1 and ${LONGEST_WAIT_MILLISECONDS}`,
+  };
 }

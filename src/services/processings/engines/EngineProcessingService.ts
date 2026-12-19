@@ -12,6 +12,7 @@ import {
   type TryCatch,
 } from "./EngineProcessingService.Exceptions.js";
 import {
+  validateEngineStart,
   validateEngineStartIsNotNull,
 } from "./EngineProcessingService.Validations.js";
 
@@ -35,6 +36,7 @@ export class EngineProcessingService {
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
     return this.tryCatch(async () => {
       validateEngineStartIsNotNull(engineStart);
+      validateEngineStart(engineStart);
       const readinessWindow = engineStart.readinessWindowMilliseconds ?? DEFAULT_READINESS_WINDOW_MILLISECONDS;
       const readinessCeiling = engineStart.readinessCeilingMilliseconds ?? DEFAULT_READINESS_CEILING_MILLISECONDS;
       await this.engineService.startEngine(engineStart);
