@@ -1,5 +1,8 @@
+import { ArtifactClientValidationException } from "../../models/clients/artifacts/exceptions/ArtifactClientValidationException.js";
 import type { ArtifactCheck } from "../../models/foundations/artifacts/ArtifactCheck.js";
 import type { ArtifactVerification } from "../../models/foundations/artifacts/ArtifactVerification.js";
+import { ArtifactDependencyValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
+import { ArtifactValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import type { ArtifactService } from "../../services/foundations/artifacts/ArtifactService.js";
 
 // The artifacts client: checks a downloaded engine archive before a host unpacks or runs it.
@@ -11,6 +14,18 @@ export class ArtifactsClient {
   }
 
   public async verifyArtifact(artifactCheck: ArtifactCheck): Promise<ArtifactVerification> {
+    try {
       return await this.artifactService.verifyArtifact(artifactCheck);
+    } catch (error: unknown) {
+      throw toClientException(error);
+    }
   }
+}
+
+function toClientException(error: unknown): unknown {
+  if (error instanceof ArtifactValidationException || error instanceof ArtifactDependencyValidationException) {
+    return new ArtifactClientValidationException("Artifact client validation error occurred, fix the errors and try again.", error.innerError);
+  }
+
+  return error;
 }
