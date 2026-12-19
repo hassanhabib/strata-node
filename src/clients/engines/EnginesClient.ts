@@ -1,4 +1,7 @@
+import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
 import type { EngineStart } from "../../models/foundations/engines/EngineStart.js";
+import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import type { EngineReady } from "../../models/processings/engines/EngineReady.js";
 import type { EngineProcessingService } from "../../services/processings/engines/EngineProcessingService.js";
 
@@ -13,6 +16,22 @@ export class EnginesClient {
   }
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
-    return this.engineProcessingService.startEngine(engineStart);
+    return tryCatch(() => this.engineProcessingService.startEngine(engineStart));
   }
+}
+
+async function tryCatch<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error: unknown) {
+    throw toClientException(error);
+  }
+}
+
+function toClientException(error: unknown): unknown {
+  if (error instanceof EngineProcessingValidationException || error instanceof EngineProcessingDependencyValidationException) {
+    return new EngineClientValidationException("Engine client validation error occurred, fix the errors and try again.", error.innerError);
+  }
+
+  return error;
 }
