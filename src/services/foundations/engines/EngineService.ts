@@ -96,7 +96,11 @@ export class EngineService {
 
       this.pendingLine = this.processBroker.readProcessLine();
       const silence = this.timeBroker.delay(timeoutMilliseconds).then(() => undefined);
-      const line = (await Promise.race([this.pendingLine, silence])) as IteratorResult<string, undefined>;
+      const line = await Promise.race([this.pendingLine, silence]);
+
+      if (line === undefined) {
+        return { kind: "silent" };
+      }
 
       this.pendingLine = undefined;
 
