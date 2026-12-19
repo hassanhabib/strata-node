@@ -1,7 +1,9 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
+import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+import type { EngineQuit } from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 
 // The longest wait a Node.js timer holds.
@@ -35,6 +37,15 @@ export function validateEngineIsNotStarted(engineReady: EngineReady | undefined)
   if (engineReady !== undefined) {
     throw new AlreadyStartedEngineProcessingException("Engine is already started. Quit it before starting another.");
   }
+}
+
+export function validateEngineQuit(engineQuit: EngineQuit): void {
+  validate(
+    new InvalidEngineQuitProcessingException("Invalid engine quit. Please correct the errors and try again."),
+    [isInvalidOptionalWait(engineQuit.quitWaitMilliseconds), "QuitWaitMilliseconds"],
+    [isInvalidOptionalWait(engineQuit.terminateWaitMilliseconds), "TerminateWaitMilliseconds"],
+    [isInvalidOptionalWait(engineQuit.killWaitMilliseconds), "KillWaitMilliseconds"],
+  );
 }
 
 function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {

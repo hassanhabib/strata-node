@@ -19,6 +19,7 @@ import {
 } from "./EngineProcessingService.Exceptions.js";
 import {
   validateEngineIsNotStarted,
+  validateEngineQuit,
   validateEngineStart,
   validateEngineStartIsNotNull,
 } from "./EngineProcessingService.Validations.js";
@@ -86,14 +87,15 @@ export class EngineProcessingService {
   }
 
   public quitEngine(engineQuit: EngineQuit = {}): Promise<void> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineQuit(engineQuit);
 
       if (!this.engineStarted) {
         return;
       }
 
       await this.endEngine(engineQuit);
-    })();
+    });
   }
 
   // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
