@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineClientDependencyException } from "../../models/clients/engines/exceptions/EngineClientDependencyException.js";
 import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
+import { EngineProcessingDependencyException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { EngineProcessingServiceException } from "../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import {
   createEnginesClientTests,
@@ -20,6 +23,27 @@ describe("EnginesClient.quitEngine exceptions", () => {
     const innerError = new Error(createRandomString());
     const processingException = createProcessingException(innerError);
     const expectedException = new EngineClientValidationException("Engine client validation error occurred, fix the errors and try again.", innerError);
+    tests.engineProcessingServiceMock.quitEngine.mockRejectedValue(processingException);
+
+    // when
+    const task = tests.enginesClient.quitEngine();
+
+    // then
+    const actualError = await task.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.engineProcessingServiceMock.quitEngine).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.quitEngine]);
+  });
+
+  it.each([
+    (innerError: Error) => new EngineProcessingDependencyException(createRandomString(), innerError),
+    (innerError: Error) => new EngineProcessingServiceException(createRandomString(), innerError),
+  ])("ShouldThrowClientDependencyExceptionOnQuitEngineIfDependencyErrorOccurs", async (createProcessingException) => {
+    // given
+    const tests = createEnginesClientTests();
+    const innerError = new Error(createRandomString());
+    const processingException = createProcessingException(innerError);
+    const expectedException = new EngineClientDependencyException("Engine client dependency error occurred, contact support.", innerError);
     tests.engineProcessingServiceMock.quitEngine.mockRejectedValue(processingException);
 
     // when
