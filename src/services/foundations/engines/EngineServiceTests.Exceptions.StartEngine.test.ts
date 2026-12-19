@@ -76,4 +76,36 @@ describe("EngineService.startEngine exceptions", () => {
       verifyNoOtherCalls(tests, [tests.processBrokerMock.startProcess, tests.loggingBrokerMock.logError]);
     },
   );
+
+  it.each(["EAGAIN", "EMFILE", "ENOMEM"])(
+    "ShouldThrowDependencyExceptionOnStartIfDependencyErrorOccursAndLogIt",
+    async (dependencyErrorCode) => {
+      // given
+      const tests = createEngineServiceTests();
+      const dependencyError = createErrorWithCode(dependencyErrorCode);
+
+      const failedEngineDependencyException = new FailedEngineDependencyException(
+        "Failed engine dependency error occurred, contact support.",
+        dependencyError,
+      );
+
+      const expectedEngineDependencyException = new EngineDependencyException(
+        "Engine dependency error occurred, contact support.",
+        failedEngineDependencyException,
+      );
+
+      tests.processBrokerMock.startProcess.mockRejectedValue(dependencyError);
+
+      // when
+      const startEngineTask = tests.engineService.startEngine(createRandomEngineStart());
+
+      // then
+      const actualError = await startEngineTask.catch((error: unknown) => error);
+      expectSameExceptionAs(actualError, expectedEngineDependencyException);
+      expect(tests.processBrokerMock.startProcess).toHaveBeenCalledTimes(1);
+      expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+      expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineDependencyException);
+      verifyNoOtherCalls(tests, [tests.processBrokerMock.startProcess, tests.loggingBrokerMock.logError]);
+    },
+  );
 });
