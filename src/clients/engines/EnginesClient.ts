@@ -1,4 +1,5 @@
 import { EngineClientDependencyException } from "../../models/clients/engines/exceptions/EngineClientDependencyException.js";
+import { EngineClientServiceException } from "../../models/clients/engines/exceptions/EngineClientServiceException.js";
 import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
 import type { EngineStart } from "../../models/foundations/engines/EngineStart.js";
 import { EngineProcessingDependencyException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
@@ -40,5 +41,8 @@ function toClientException(error: unknown): unknown {
     return new EngineClientDependencyException("Engine client dependency error occurred, contact support.", error.innerError);
   }
 
-  return error;
+  return new EngineClientServiceException(
+    "Engine client service error occurred, contact support.",
+    error instanceof Error ? error : new Error(String(error)),
+  );
 }
