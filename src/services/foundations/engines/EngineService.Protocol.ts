@@ -1,3 +1,4 @@
+import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import type { SamplingOptions } from "../../../models/foundations/engines/SamplingOptions.js";
 
@@ -12,6 +13,10 @@ export function formatGenerationLine(generationRequest: GenerationRequest): stri
   const keys = formatSamplingKeys(generationRequest.sampling ?? {});
 
   return `GEN ${generationRequest.maxNewTokens}${keys} ${generationRequest.tokenIds.join(",")}`;
+}
+
+export function formatControlLine(engineControl: EngineControl): string {
+  return engineControl === "stop" ? "STOP" : "QUIT";
 }
 
 

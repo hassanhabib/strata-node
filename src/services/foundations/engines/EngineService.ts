@@ -1,10 +1,12 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import type { ProcessBroker } from "../../../brokers/processes/ProcessBroker.js";
 import type { TimeBroker } from "../../../brokers/times/TimeBroker.js";
+import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { createTryCatch, type TryCatch } from "./EngineService.Exceptions.js";
 import {
+  formatControlLine,
   formatGenerationLine,
   SERVE_ARGUMENT,
 } from "./EngineService.Protocol.js";
@@ -63,5 +65,12 @@ export class EngineService {
 
       await this.processBroker.writeProcessText(`${formatGenerationLine(generationRequest)}\n`);
     });
+  }
+
+  public sendControl(engineControl: EngineControl): Promise<void> {
+    return (async () => {
+
+      await this.processBroker.writeProcessText(`${formatControlLine(engineControl)}\n`);
+    })();
   }
 }
