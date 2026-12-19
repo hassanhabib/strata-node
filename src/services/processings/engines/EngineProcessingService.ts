@@ -30,6 +30,7 @@ import {
 } from "./EngineProcessingService.Exceptions.js";
 import {
   validateEngineIsNotStarted,
+  validateEngineIsReady,
   validateEngineQuit,
   validateEngineStart,
   validateEngineStartIsNotNull,
@@ -165,6 +166,7 @@ export class EngineProcessingService {
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
     validateGenerationRequestIsNotNull(generationRequest);
+    validateEngineIsReady(this.engineReady);
     const silenceLimit = generationOptions.silenceLimitMilliseconds ?? DEFAULT_SILENCE_LIMIT_MILLISECONDS;
     let stopped = false;
     let finished = false;

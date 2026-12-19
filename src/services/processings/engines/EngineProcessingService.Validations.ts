@@ -3,6 +3,7 @@ import type { GenerationRequest } from "../../../models/foundations/engines/Gene
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
+import { NotStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/NotStartedEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import type { EngineQuit } from "../../../models/processings/engines/EngineQuit.js";
@@ -56,6 +57,14 @@ export function validateGenerationRequestIsNotNull(
   if (generationRequest === null || generationRequest === undefined) {
     throw new NullGenerationRequestProcessingException("Generation request is null.");
   }
+}
+
+export function validateEngineIsReady(engineReady: EngineReady | undefined): EngineReady {
+  if (engineReady === undefined) {
+    throw new NotStartedEngineProcessingException("Engine is not started. Start it and try again.");
+  }
+
+  return engineReady;
 }
 
 function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {

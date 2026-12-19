@@ -12,6 +12,7 @@ import { FailedEngineProcessingServiceException } from "../../../models/processi
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
+import { NotStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/NotStartedEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
@@ -47,6 +48,7 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     error instanceof AlreadyStartedEngineProcessingException ||
     error instanceof InvalidEngineQuitProcessingException ||
     error instanceof NullGenerationRequestProcessingException ||
+    error instanceof NotStartedEngineProcessingException ||
     false
   ) {
     return await createAndLogValidationException(loggingBroker, error);
