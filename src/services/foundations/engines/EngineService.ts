@@ -104,7 +104,11 @@ export class EngineService {
 
       this.pendingLine = undefined;
 
-      return parseEngineLine(line.value as string);
+      if (line.done === true) {
+        return { kind: "ended", exitCode: await this.processBroker.waitForProcessExit() };
+      }
+
+      return parseEngineLine(line.value);
     })();
   }
 }
