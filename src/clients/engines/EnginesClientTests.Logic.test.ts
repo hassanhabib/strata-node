@@ -65,4 +65,18 @@ describe("EnginesClient", () => {
     expect(tests.engineProcessingServiceMock.generateAll).toHaveBeenCalledWith(inputGenerationRequest, undefined);
     verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.generateAll]);
   });
+
+  it("ShouldQuitEngine", async () => {
+    // given
+    const tests = createEnginesClientTests();
+    const inputEngineQuit = { quitWaitMilliseconds: createRandomNumber() };
+    tests.engineProcessingServiceMock.quitEngine.mockResolvedValue();
+
+    // when
+    await tests.enginesClient.quitEngine(inputEngineQuit);
+
+    // then
+    expect(tests.engineProcessingServiceMock.quitEngine).toHaveBeenCalledWith(inputEngineQuit);
+    verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.quitEngine]);
+  });
 });
