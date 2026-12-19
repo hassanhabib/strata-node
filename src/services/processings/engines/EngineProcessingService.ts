@@ -9,6 +9,7 @@ import {
 import type { GenerationOutcome } from "../../../models/foundations/engines/GenerationOutcome.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
+import { FatalEngineProcessingException } from "../../../models/processings/engines/exceptions/FatalEngineProcessingException.js";
 import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
@@ -205,6 +206,12 @@ export class EngineProcessingService {
 
           case "error":
             finished = true;
+
+            if (engineEvent.fatal) {
+              await this.endEngine({});
+
+              throw new FatalEngineProcessingException(`The engine failed and was ended: ${engineEvent.message}`);
+            }
 
             throw new RefusedGenerationProcessingException(`The engine refused the request: ${engineEvent.message}`);
 

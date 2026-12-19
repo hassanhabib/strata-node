@@ -9,6 +9,7 @@ import { EngineProcessingDependencyValidationException } from "../../../models/p
 import { EngineProcessingServiceException } from "../../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import { FailedEngineProcessingServiceException } from "../../../models/processings/engines/exceptions/FailedEngineProcessingServiceException.js";
+import { FatalEngineProcessingException } from "../../../models/processings/engines/exceptions/FatalEngineProcessingException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { InvalidGenerationOptionsProcessingException } from "../../../models/processings/engines/exceptions/InvalidGenerationOptionsProcessingException.js";
@@ -72,6 +73,7 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
   if (
     error instanceof UnendedEngineProcessingException ||
     error instanceof NotReadyEngineProcessingException ||
+    error instanceof FatalEngineProcessingException ||
     error instanceof EngineDependencyException ||
     error instanceof EngineServiceException ||
     false
