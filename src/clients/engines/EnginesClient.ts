@@ -13,6 +13,6 @@ export class EnginesClient {
   }
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
-    throw new Error("Not implemented.");
+    return this.engineProcessingService.startEngine(engineStart);
   }
 }
