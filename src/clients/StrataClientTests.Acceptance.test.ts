@@ -106,4 +106,13 @@ describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
     expect(innerError).toBeInstanceOf(NotReadyEngineProcessingException);
     expect(innerError.message).toBe("The engine ended before it was ready (exit code 3): cudaMalloc failed: out of memory.");
   });
+
+  it("ShouldThrowClientDependencyExceptionIfEngineIsMissing", async () => {
+    // when
+    const startTask = client.engines.startEngine({ executablePath: join(folder, "missing-strata"), arguments: [] });
+
+    // then
+    const actualError = await startTask.catch((error: unknown) => error);
+    expect(actualError).toBeInstanceOf(EngineClientDependencyException);
+  });
 });
