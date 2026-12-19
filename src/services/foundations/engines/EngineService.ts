@@ -22,6 +22,15 @@ export class EngineService {
 
   public startEngine(engineStart: EngineStart): Promise<void> {
     return (async () => {
+
+      const processStart = {
+        executablePath: engineStart.executablePath,
+        arguments: [SERVE_ARGUMENT, ...engineStart.arguments],
+        workingDirectory: engineStart.workingDirectory,
+        environment: engineStart.environment,
+      };
+
+        await this.processBroker.startProcess(processStart);
     })();
   }
 }
