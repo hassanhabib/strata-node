@@ -30,7 +30,11 @@ export class EngineService {
         environment: engineStart.environment,
       };
 
+      if (engineStart.errorLogPath !== undefined) {
+        await this.processBroker.startProcessWithErrorLog(processStart, engineStart.errorLogPath);
+      } else {
         await this.processBroker.startProcess(processStart);
+      }
     })();
   }
 }
