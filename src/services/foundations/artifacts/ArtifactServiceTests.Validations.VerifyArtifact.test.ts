@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ArtifactCheck } from "../../../models/foundations/artifacts/ArtifactCheck.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
+import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 import {
   createArtifactServiceTests,
@@ -23,6 +24,42 @@ describe("ArtifactService.verifyArtifact validations", () => {
 
     // when
     const verifyArtifactTask = tests.artifactService.verifyArtifact(nullArtifactCheck);
+
+    // then
+    const actualError = await verifyArtifactTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedArtifactValidationException);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedArtifactValidationException);
+    verifyNoOtherCalls(tests, [tests.loggingBrokerMock.logError]);
+  });
+
+  it.each(["", " ", "   "])("ShouldThrowValidationExceptionOnVerifyIfArtifactCheckIsInvalidAndLogIt", async (invalidText) => {
+    // given
+    const tests = createArtifactServiceTests();
+
+    const invalidArtifactCheck: ArtifactCheck = {
+      artifactPath: invalidText,
+      fileName: invalidText,
+      checksumsText: "listed",
+      expectedSha256: `${invalidText}0123`,
+    };
+
+    const invalidArtifactCheckException = new InvalidArtifactCheckException(
+      "Invalid artifact check. Please correct the errors and try again.",
+    );
+
+    invalidArtifactCheckException.upsertDataList("ArtifactPath", "Text is required");
+    invalidArtifactCheckException.upsertDataList("FileName", "Text is required");
+    invalidArtifactCheckException.upsertDataList("ChecksumsText", "Give either the checksum list or the expected digest");
+    invalidArtifactCheckException.upsertDataList("ExpectedSha256", "Value must be 64 hexadecimal characters");
+
+    const expectedArtifactValidationException = new ArtifactValidationException(
+      "Artifact validation error occurred, fix the errors and try again.",
+      invalidArtifactCheckException,
+    );
+
+    // when
+    const verifyArtifactTask = tests.artifactService.verifyArtifact(invalidArtifactCheck);
 
     // then
     const actualError = await verifyArtifactTask.catch((error: unknown) => error);
