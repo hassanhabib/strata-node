@@ -6,6 +6,7 @@ import { createTryCatch, type TryCatch } from "./ArtifactService.Exceptions.js";
 import {
   validateArtifactCheck,
   validateArtifactCheckIsNotNull,
+  validateChecksumIsListed,
 } from "./ArtifactService.Validations.js";
 
 // The artifact foundation: an engine archive is used only once its bytes match the digest its
@@ -25,9 +26,25 @@ export class ArtifactService {
     return this.tryCatch(async () => {
       validateArtifactCheckIsNotNull(artifactCheck);
       validateArtifactCheck(artifactCheck);
+      const expectedSha256 = findListedSha256(artifactCheck.checksumsText ?? "", artifactCheck.fileName);
+
+      validateChecksumIsListed(expectedSha256, artifactCheck.fileName);
       const actualSha256 = await this.hashBroker.calculateFileSha256(artifactCheck.artifactPath);
 
       return { artifactPath: artifactCheck.artifactPath, fileName: artifactCheck.fileName, sha256: actualSha256 };
     });
   }
+}
+
+// One digest per line, as sha256sum writes it: "<hex>  <name>", or "<hex> *<name>" in binary mode.
+function findListedSha256(checksumsText: string, fileName: string): string | undefined {
+  for (const line of checksumsText.split(/\r?\n/)) {
+    const match = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line.trim());
+
+    if (match !== null && match[2] === fileName) {
+      return (match[1] as string).toLowerCase();
+    }
+  }
+
+  return undefined;
 }

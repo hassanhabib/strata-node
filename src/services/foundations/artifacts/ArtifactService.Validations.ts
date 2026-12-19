@@ -1,5 +1,6 @@
 import type { ArtifactCheck } from "../../../models/foundations/artifacts/ArtifactCheck.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
+import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 
 interface ValidationRule {
@@ -32,6 +33,18 @@ export function validateArtifactCheck(artifactCheck: ArtifactCheck): void {
   }
 
   invalidArtifactCheckException.throwIfContainsErrors();
+}
+
+export function validateChecksumIsListed(expectedSha256: string | undefined, fileName: string): asserts expectedSha256 is string {
+  if (expectedSha256 === undefined) {
+    const notFoundArtifactChecksumException = new NotFoundArtifactChecksumException(
+      "Artifact checksum is not listed. Please correct the errors and try again.",
+    );
+
+    notFoundArtifactChecksumException.upsertDataList("FileName", `No checksum is listed for ${fileName}`);
+
+    throw notFoundArtifactChecksumException;
+  }
 }
 
 function isInvalidText(text: string): ValidationRule {
