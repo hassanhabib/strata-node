@@ -1,8 +1,10 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
+import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import type { EngineQuit } from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 
@@ -46,6 +48,14 @@ export function validateEngineQuit(engineQuit: EngineQuit): void {
     [isInvalidOptionalWait(engineQuit.terminateWaitMilliseconds), "TerminateWaitMilliseconds"],
     [isInvalidOptionalWait(engineQuit.killWaitMilliseconds), "KillWaitMilliseconds"],
   );
+}
+
+export function validateGenerationRequestIsNotNull(
+  generationRequest: GenerationRequest | null | undefined,
+): asserts generationRequest is GenerationRequest {
+  if (generationRequest === null || generationRequest === undefined) {
+    throw new NullGenerationRequestProcessingException("Generation request is null.");
+  }
 }
 
 function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {

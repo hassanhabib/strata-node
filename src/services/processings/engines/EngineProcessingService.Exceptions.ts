@@ -13,14 +13,27 @@ import { InvalidEngineQuitProcessingException } from "../../../models/processing
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
+
+export type TryCatchStream = <T, R>(stream: () => AsyncGenerator<T, R, undefined>) => AsyncGenerator<T, R, undefined>;
 
 export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
   return async <T>(logic: () => Promise<T>): Promise<T> => {
     try {
       return await logic();
+    } catch (error: unknown) {
+      throw await localiseException(loggingBroker, error);
+    }
+  };
+}
+
+export function createTryCatchStream(loggingBroker: LoggingBroker): TryCatchStream {
+  return async function* tryCatchStream<T, R>(stream: () => AsyncGenerator<T, R, undefined>): AsyncGenerator<T, R, undefined> {
+    try {
+      return yield* stream();
     } catch (error: unknown) {
       throw await localiseException(loggingBroker, error);
     }
@@ -33,6 +46,7 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     error instanceof InvalidEngineStartProcessingException ||
     error instanceof AlreadyStartedEngineProcessingException ||
     error instanceof InvalidEngineQuitProcessingException ||
+    error instanceof NullGenerationRequestProcessingException ||
     false
   ) {
     return await createAndLogValidationException(loggingBroker, error);

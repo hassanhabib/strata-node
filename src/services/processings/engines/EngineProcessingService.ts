@@ -24,13 +24,16 @@ import {
 import type { EngineService } from "../../foundations/engines/EngineService.js";
 import {
   createTryCatch,
+  createTryCatchStream,
   type TryCatch,
+  type TryCatchStream,
 } from "./EngineProcessingService.Exceptions.js";
 import {
   validateEngineIsNotStarted,
   validateEngineQuit,
   validateEngineStart,
   validateEngineStartIsNotNull,
+  validateGenerationRequestIsNotNull,
 } from "./EngineProcessingService.Validations.js";
 
 // How long one read of a running generation waits, so an aborted signal is seen promptly.
@@ -45,6 +48,7 @@ export class EngineProcessingService {
   private readonly timeBroker: TimeBroker;
   private readonly loggingBroker: LoggingBroker;
   private readonly tryCatch: TryCatch;
+  private readonly tryCatchStream: TryCatchStream;
   private engineStarted = false;
   private engineReady: EngineReady | undefined;
   private turn: Promise<void> = Promise.resolve();
@@ -54,6 +58,7 @@ export class EngineProcessingService {
     this.timeBroker = timeBroker;
     this.loggingBroker = loggingBroker;
     this.tryCatch = createTryCatch(this.loggingBroker);
+    this.tryCatchStream = createTryCatchStream(this.loggingBroker);
   }
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
@@ -137,7 +142,7 @@ export class EngineProcessingService {
     const release = await this.takeTurn();
 
     try {
-      return yield* this.runGeneration(generationRequest, generationOptions);
+      return yield* this.tryCatchStream(() => this.runGeneration(generationRequest, generationOptions));
     } finally {
       release();
     }
@@ -159,6 +164,7 @@ export class EngineProcessingService {
     generationRequest: GenerationRequest,
     generationOptions: GenerationOptions,
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
+    validateGenerationRequestIsNotNull(generationRequest);
     const silenceLimit = generationOptions.silenceLimitMilliseconds ?? DEFAULT_SILENCE_LIMIT_MILLISECONDS;
     let stopped = false;
     let finished = false;
