@@ -1,5 +1,6 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import type { TimeBroker } from "../../../brokers/times/TimeBroker.js";
+import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
 import {
   DEFAULT_READINESS_CEILING_MILLISECONDS,
   DEFAULT_READINESS_WINDOW_MILLISECONDS,
@@ -101,9 +102,9 @@ export class EngineProcessingService {
   // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
   // closed input; writing to it fails, and that is no reason to stop ending it.
   private async endEngine(engineQuit: EngineQuit): Promise<void> {
-    await this.engineService.sendControl("stop");
-    await this.engineService.sendControl("quit");
-    await this.engineService.endEngineInput();
+    await this.sendQuietly(() => this.engineService.sendControl("stop"));
+    await this.sendQuietly(() => this.engineService.sendControl("quit"));
+    await this.sendQuietly(() => this.engineService.endEngineInput());
     this.engineStarted = false;
     this.engineReady = undefined;
 
@@ -121,6 +122,18 @@ export class EngineProcessingService {
 
     if (await this.engineService.waitForEngineExit(engineQuit.killWaitMilliseconds ?? DEFAULT_KILL_WAIT_MILLISECONDS)) {
       return;
+    }
+  }
+
+  private async sendQuietly(send: () => Promise<void>): Promise<void> {
+    try {
+      await send();
+    } catch (error: unknown) {
+      if (!(error instanceof EngineDependencyException)) {
+        throw error;
+      }
+
+      await this.loggingBroker.logWarning(`The engine did not take a quit line: ${error.message}`);
     }
   }
 }
