@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
+import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
 import { EndedEngineProcessingException } from "../../../models/processings/engines/exceptions/EndedEngineProcessingException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
@@ -175,5 +177,31 @@ describe("EngineProcessingService.generate exceptions", () => {
       tests.engineServiceMock.waitForEngineExit,
       tests.loggingBrokerMock.logError,
     ]);
+  });
+
+  it("ShouldThrowDependencyValidationExceptionOnGenerateIfEngineValidationErrorOccursAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const invalidGenerationRequestException = new InvalidGenerationRequestException(createRandomString());
+    const engineValidationException = new EngineValidationException(createRandomString(), invalidGenerationRequestException);
+
+    const expectedEngineProcessingDependencyValidationException = new EngineProcessingDependencyValidationException(
+      "Engine processing dependency validation error occurred, fix the errors and try again.",
+      invalidGenerationRequestException,
+    );
+
+    tests.engineServiceMock.sendGeneration.mockRejectedValue(engineValidationException);
+
+    // when
+    const generateTask = tests.engineProcessingService.generate(createRandomGenerationRequest()).next();
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyValidationException);
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyValidationException);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.sendGeneration, tests.loggingBrokerMock.logError]);
   });
 });
