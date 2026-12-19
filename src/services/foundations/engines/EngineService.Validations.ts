@@ -1,7 +1,9 @@
 import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
+import type { EngineSignal } from "../../../models/foundations/engines/EngineSignal.js";
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { InvalidEngineControlException } from "../../../models/foundations/engines/exceptions/InvalidEngineControlException.js";
+import { InvalidEngineSignalException } from "../../../models/foundations/engines/exceptions/InvalidEngineSignalException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { InvalidEngineTimeoutException } from "../../../models/foundations/engines/exceptions/InvalidEngineTimeoutException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
@@ -77,6 +79,13 @@ export function validateEngineControl(engineControl: EngineControl): void {
   validate(
     new InvalidEngineControlException("Invalid engine control. Please correct the errors and try again."),
     [{ condition: engineControl !== "stop" && engineControl !== "quit", message: "Value must be stop or quit" }, "EngineControl"],
+  );
+}
+
+export function validateEngineSignal(engineSignal: EngineSignal): void {
+  validate(
+    new InvalidEngineSignalException("Invalid engine signal. Please correct the errors and try again."),
+    [{ condition: engineSignal !== "terminate" && engineSignal !== "kill", message: "Value must be terminate or kill" }, "EngineSignal"],
   );
 }
 

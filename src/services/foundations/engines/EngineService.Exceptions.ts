@@ -7,6 +7,7 @@ import { FailedEngineDependencyException } from "../../../models/foundations/eng
 import { FailedEngineServiceException } from "../../../models/foundations/engines/exceptions/FailedEngineServiceException.js";
 import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
 import { InvalidEngineControlException } from "../../../models/foundations/engines/exceptions/InvalidEngineControlException.js";
+import { InvalidEngineSignalException } from "../../../models/foundations/engines/exceptions/InvalidEngineSignalException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { InvalidEngineTimeoutException } from "../../../models/foundations/engines/exceptions/InvalidEngineTimeoutException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
@@ -36,6 +37,7 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         error instanceof NotStartedEngineException ||
         error instanceof InvalidEngineControlException ||
         error instanceof InvalidEngineTimeoutException ||
+        error instanceof InvalidEngineSignalException ||
         false
       ) {
         throw await createAndLogValidationException(loggingBroker, error);

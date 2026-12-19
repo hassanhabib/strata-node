@@ -17,6 +17,7 @@ import {
 import {
   validateEngineControl,
   validateEngineIsStarted,
+  validateEngineSignal,
   validateEngineStart,
   validateEngineStartIsNotNull,
   validateEngineTimeout,
@@ -118,9 +119,10 @@ export class EngineService {
   }
 
   public signalEngine(engineSignal: EngineSignal): Promise<void> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineSignal(engineSignal);
 
       await this.processBroker.signalProcess(toProcessSignal(engineSignal));
-    })();
+    });
   }
 }
