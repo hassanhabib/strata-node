@@ -1,6 +1,9 @@
+import { EngineClientDependencyException } from "../../models/clients/engines/exceptions/EngineClientDependencyException.js";
 import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
 import type { EngineStart } from "../../models/foundations/engines/EngineStart.js";
+import { EngineProcessingDependencyException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { EngineProcessingServiceException } from "../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import type { EngineReady } from "../../models/processings/engines/EngineReady.js";
 import type { EngineProcessingService } from "../../services/processings/engines/EngineProcessingService.js";
@@ -31,6 +34,10 @@ async function tryCatch<T>(call: () => Promise<T>): Promise<T> {
 function toClientException(error: unknown): unknown {
   if (error instanceof EngineProcessingValidationException || error instanceof EngineProcessingDependencyValidationException) {
     return new EngineClientValidationException("Engine client validation error occurred, fix the errors and try again.", error.innerError);
+  }
+
+  if (error instanceof EngineProcessingDependencyException || error instanceof EngineProcessingServiceException) {
+    return new EngineClientDependencyException("Engine client dependency error occurred, contact support.", error.innerError);
   }
 
   return error;
