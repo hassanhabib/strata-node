@@ -2,6 +2,7 @@ import type { EngineStart } from "../../../models/foundations/engines/EngineStar
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
+import { NotStartedEngineException } from "../../../models/foundations/engines/exceptions/NotStartedEngineException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
 import { NullGenerationRequestException } from "../../../models/foundations/engines/exceptions/NullGenerationRequestException.js";
 import { SERVE_ARGUMENT } from "./EngineService.Protocol.js";
@@ -61,6 +62,12 @@ export function validateGenerationRequest(generationRequest: GenerationRequest):
     [isInvalidOptionalWholeNumber(sampling.penaltyLastN, 1), "PenaltyLastN"],
     [isInvalidOptionalWholeNumber(sampling.seed, 0), "Seed"],
   );
+}
+
+export function validateEngineIsStarted(started: boolean): void {
+  if (!started) {
+    throw new NotStartedEngineException("Engine is not started. Start it and try again.");
+  }
 }
 
 function validate(exception: DataListException, ...entries: readonly ValidationEntry[]): void {

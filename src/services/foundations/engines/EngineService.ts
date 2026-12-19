@@ -9,6 +9,7 @@ import {
   SERVE_ARGUMENT,
 } from "./EngineService.Protocol.js";
 import {
+  validateEngineIsStarted,
   validateEngineStart,
   validateEngineStartIsNotNull,
   validateGenerationRequest,
@@ -23,6 +24,7 @@ export class EngineService {
   private readonly timeBroker: TimeBroker;
   private readonly loggingBroker: LoggingBroker;
   private readonly tryCatch: TryCatch;
+  private started = false;
 
   public constructor(processBroker: ProcessBroker, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
     this.processBroker = processBroker;
@@ -48,6 +50,8 @@ export class EngineService {
       } else {
         await this.processBroker.startProcess(processStart);
       }
+
+      this.started = true;
     });
   }
 
@@ -55,6 +59,7 @@ export class EngineService {
     return this.tryCatch(async () => {
       validateGenerationRequestIsNotNull(generationRequest);
       validateGenerationRequest(generationRequest);
+      validateEngineIsStarted(this.started);
 
       await this.processBroker.writeProcessText(`${formatGenerationLine(generationRequest)}\n`);
     });
