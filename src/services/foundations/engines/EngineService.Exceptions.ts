@@ -1,8 +1,10 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
 import { EngineDependencyValidationException } from "../../../models/foundations/engines/exceptions/EngineDependencyValidationException.js";
+import { EngineServiceException } from "../../../models/foundations/engines/exceptions/EngineServiceException.js";
 import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
 import { FailedEngineDependencyException } from "../../../models/foundations/engines/exceptions/FailedEngineDependencyException.js";
+import { FailedEngineServiceException } from "../../../models/foundations/engines/exceptions/FailedEngineServiceException.js";
 import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
@@ -56,7 +58,12 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         throw await createAndLogDependencyException(loggingBroker, failedEngineDependencyException);
       }
 
-      throw error;
+      const failedEngineServiceException = new FailedEngineServiceException(
+        "Failed engine service error occurred, contact support.",
+        toError(error),
+      );
+
+      throw await createAndLogServiceException(loggingBroker, failedEngineServiceException);
     }
   };
 }
@@ -101,6 +108,17 @@ async function createAndLogDependencyException(loggingBroker: LoggingBroker, inn
   await loggingBroker.logError(engineDependencyException);
 
   return engineDependencyException;
+}
+
+async function createAndLogServiceException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineServiceException> {
+  const engineServiceException = new EngineServiceException("Engine service error occurred, contact support.", innerError);
+  await loggingBroker.logError(engineServiceException);
+
+  return engineServiceException;
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 function hasErrorCode(error: unknown, codes: readonly string[]): error is Error {
