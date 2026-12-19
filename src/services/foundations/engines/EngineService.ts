@@ -7,6 +7,7 @@ import {
   SERVE_ARGUMENT,
 } from "./EngineService.Protocol.js";
 import {
+  validateEngineStart,
   validateEngineStartIsNotNull,
 } from "./EngineService.Validations.js";
 
@@ -29,6 +30,7 @@ export class EngineService {
   public startEngine(engineStart: EngineStart): Promise<void> {
     return this.tryCatch(async () => {
       validateEngineStartIsNotNull(engineStart);
+      validateEngineStart(engineStart);
 
       const processStart = {
         executablePath: engineStart.executablePath,
