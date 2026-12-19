@@ -6,6 +6,7 @@ import {
   DEFAULT_READINESS_WINDOW_MILLISECONDS,
   type EngineStart,
 } from "../../../models/foundations/engines/EngineStart.js";
+import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   DEFAULT_KILL_WAIT_MILLISECONDS,
   DEFAULT_QUIT_WAIT_MILLISECONDS,
@@ -123,6 +124,8 @@ export class EngineProcessingService {
     if (await this.engineService.waitForEngineExit(engineQuit.killWaitMilliseconds ?? DEFAULT_KILL_WAIT_MILLISECONDS)) {
       return;
     }
+
+    throw new UnendedEngineProcessingException("The engine did not end after it was killed.");
   }
 
   private async sendQuietly(send: () => Promise<void>): Promise<void> {

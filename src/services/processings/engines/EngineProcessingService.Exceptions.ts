@@ -1,9 +1,11 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
+import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
 
@@ -28,6 +30,14 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     return await createAndLogValidationException(loggingBroker, error);
   }
 
+  // The engine itself failed: it never got ready, failed fatally, ended, went silent or would not end.
+  if (
+    error instanceof UnendedEngineProcessingException ||
+    false
+  ) {
+    return await createAndLogDependencyException(loggingBroker, error);
+  }
+
   return error;
 }
 
@@ -40,4 +50,15 @@ async function createAndLogValidationException(loggingBroker: LoggingBroker, inn
   await loggingBroker.logError(engineProcessingValidationException);
 
   return engineProcessingValidationException;
+}
+
+async function createAndLogDependencyException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineProcessingDependencyException> {
+  const engineProcessingDependencyException = new EngineProcessingDependencyException(
+    "Engine processing dependency error occurred, contact support.",
+    innerError,
+  );
+
+  await loggingBroker.logError(engineProcessingDependencyException);
+
+  return engineProcessingDependencyException;
 }
