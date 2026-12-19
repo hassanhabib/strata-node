@@ -102,4 +102,15 @@ describe("EngineProcessingService.quitEngine", () => {
       tests.engineServiceMock.waitForEngineExit,
     ]);
   });
+
+  it("ShouldNotQuitEngineIfItIsNotStarted", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+
+    // when
+    await tests.engineProcessingService.quitEngine(createRandomEngineQuit());
+
+    // then
+    verifyNoOtherCalls(tests, []);
+  });
 });
