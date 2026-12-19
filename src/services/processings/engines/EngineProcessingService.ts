@@ -47,6 +47,7 @@ export class EngineProcessingService {
   private readonly tryCatch: TryCatch;
   private engineStarted = false;
   private engineReady: EngineReady | undefined;
+  private turn: Promise<void> = Promise.resolve();
 
   public constructor(engineService: EngineService, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
     this.engineService = engineService;
@@ -133,7 +134,13 @@ export class EngineProcessingService {
     generationRequest: GenerationRequest,
     generationOptions: GenerationOptions = {},
   ): AsyncGenerator<number, GenerationOutcome, undefined> {
+    const release = await this.takeTurn();
+
+    try {
       return yield* this.runGeneration(generationRequest, generationOptions);
+    } finally {
+      release();
+    }
   }
 
   public quitEngine(engineQuit: EngineQuit = {}): Promise<void> {
@@ -218,6 +225,20 @@ export class EngineProcessingService {
         return;
       }
     }
+  }
+
+  // One generation at a time: each waits for the one before it to finish.
+  private async takeTurn(): Promise<() => void> {
+    const previous = this.turn;
+    let release: () => void = () => {};
+
+    this.turn = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await previous;
+
+    return release;
   }
 
   // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
