@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -114,5 +115,24 @@ describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
     // then
     const actualError = await startTask.catch((error: unknown) => error);
     expect(actualError).toBeInstanceOf(EngineClientDependencyException);
+  });
+
+  it("ShouldVerifyArtifact", async () => {
+    // given
+    const artifactPath = join(folder, "strata-linux-x64.tar.gz");
+    const artifactBytes = Buffer.from(`strata ${Date.now()}`);
+    await writeFile(artifactPath, artifactBytes);
+    const sha256 = createHash("sha256").update(artifactBytes).digest("hex");
+    const checksumsText = `${sha256}  strata-linux-x64.tar.gz\n`;
+
+    // when
+    const actualArtifactVerification = await client.artifacts.verifyArtifact({
+      artifactPath,
+      fileName: "strata-linux-x64.tar.gz",
+      checksumsText,
+    });
+
+    // then
+    expect(actualArtifactVerification).toEqual({ artifactPath, fileName: "strata-linux-x64.tar.gz", sha256 });
   });
 });
