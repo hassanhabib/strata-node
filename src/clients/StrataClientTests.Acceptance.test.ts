@@ -47,4 +47,32 @@ describe.skipIf(process.platform === "win32")("StrataClient acceptance", () => {
     expect(actualGenerationResult.tokenIds).toEqual([1001, 1002, 1003, 1001, 1002]);
     expect(actualGenerationResult.outcome).toMatchObject({ generatedTokens: 5, promptTokens: 3, finishReason: "length" });
   });
+
+  it("ShouldStopGenerationIfSignalIsAborted", async () => {
+    // given
+    await client.engines.startEngine({ executablePath: launcherPath, arguments: [] });
+    const abortController = new AbortController();
+    const tokenIds: number[] = [];
+
+    // when
+    const generation = client.engines.generate({ tokenIds: [1], maxNewTokens: 100_000 }, { signal: abortController.signal });
+
+    for (;;) {
+      const next = await generation.next();
+
+      if (next.done === true) {
+        // then
+        expect(next.value.finishReason).toBe("cancel");
+        expect(tokenIds.length).toBeGreaterThanOrEqual(3);
+        expect(tokenIds.length).toBeLessThan(100_000);
+        break;
+      }
+
+      tokenIds.push(next.value);
+
+      if (tokenIds.length === 3) {
+        abortController.abort();
+      }
+    }
+  });
 });
