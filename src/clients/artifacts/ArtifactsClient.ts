@@ -1,7 +1,10 @@
+import { ArtifactClientDependencyException } from "../../models/clients/artifacts/exceptions/ArtifactClientDependencyException.js";
 import { ArtifactClientValidationException } from "../../models/clients/artifacts/exceptions/ArtifactClientValidationException.js";
 import type { ArtifactCheck } from "../../models/foundations/artifacts/ArtifactCheck.js";
 import type { ArtifactVerification } from "../../models/foundations/artifacts/ArtifactVerification.js";
+import { ArtifactDependencyException } from "../../models/foundations/artifacts/exceptions/ArtifactDependencyException.js";
 import { ArtifactDependencyValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
+import { ArtifactServiceException } from "../../models/foundations/artifacts/exceptions/ArtifactServiceException.js";
 import { ArtifactValidationException } from "../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
 import type { ArtifactService } from "../../services/foundations/artifacts/ArtifactService.js";
 
@@ -25,6 +28,10 @@ export class ArtifactsClient {
 function toClientException(error: unknown): unknown {
   if (error instanceof ArtifactValidationException || error instanceof ArtifactDependencyValidationException) {
     return new ArtifactClientValidationException("Artifact client validation error occurred, fix the errors and try again.", error.innerError);
+  }
+
+  if (error instanceof ArtifactDependencyException || error instanceof ArtifactServiceException) {
+    return new ArtifactClientDependencyException("Artifact client dependency error occurred, contact support.", error.innerError);
   }
 
   return error;
