@@ -1,5 +1,6 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
+import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
 import { NullArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/NullArtifactCheckException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
@@ -11,6 +12,7 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
     } catch (error: unknown) {
       if (
         error instanceof NullArtifactCheckException ||
+        error instanceof InvalidArtifactCheckException ||
         false
       ) {
         throw await createAndLogValidationException(loggingBroker, error);

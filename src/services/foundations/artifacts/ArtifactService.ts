@@ -4,6 +4,7 @@ import type { ArtifactCheck } from "../../../models/foundations/artifacts/Artifa
 import type { ArtifactVerification } from "../../../models/foundations/artifacts/ArtifactVerification.js";
 import { createTryCatch, type TryCatch } from "./ArtifactService.Exceptions.js";
 import {
+  validateArtifactCheck,
   validateArtifactCheckIsNotNull,
 } from "./ArtifactService.Validations.js";
 
@@ -23,6 +24,7 @@ export class ArtifactService {
   public verifyArtifact(artifactCheck: ArtifactCheck): Promise<ArtifactVerification> {
     return this.tryCatch(async () => {
       validateArtifactCheckIsNotNull(artifactCheck);
+      validateArtifactCheck(artifactCheck);
       const actualSha256 = await this.hashBroker.calculateFileSha256(artifactCheck.artifactPath);
 
       return { artifactPath: artifactCheck.artifactPath, fileName: artifactCheck.fileName, sha256: actualSha256 };
