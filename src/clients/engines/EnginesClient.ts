@@ -8,6 +8,7 @@ import { EngineProcessingDependencyException } from "../../models/processings/en
 import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
 import { EngineProcessingServiceException } from "../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
+import type { EngineQuit } from "../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../models/processings/engines/EngineReady.js";
 import type { GenerationOptions } from "../../models/processings/engines/GenerationOptions.js";
 import type { GenerationResult } from "../../models/processings/engines/GenerationResult.js";
@@ -33,6 +34,10 @@ export class EnginesClient {
 
   public generateAll(generationRequest: GenerationRequest, generationOptions?: GenerationOptions): Promise<GenerationResult> {
     return tryCatch(() => this.engineProcessingService.generateAll(generationRequest, generationOptions));
+  }
+
+  public quitEngine(engineQuit?: EngineQuit): Promise<void> {
+    return tryCatch(() => this.engineProcessingService.quitEngine(engineQuit));
   }
 }
 
