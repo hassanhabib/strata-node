@@ -1,5 +1,7 @@
+import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
+import { InvalidEngineControlException } from "../../../models/foundations/engines/exceptions/InvalidEngineControlException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { InvalidGenerationRequestException } from "../../../models/foundations/engines/exceptions/InvalidGenerationRequestException.js";
 import { NotStartedEngineException } from "../../../models/foundations/engines/exceptions/NotStartedEngineException.js";
@@ -68,6 +70,13 @@ export function validateEngineIsStarted(started: boolean): void {
   if (!started) {
     throw new NotStartedEngineException("Engine is not started. Start it and try again.");
   }
+}
+
+export function validateEngineControl(engineControl: EngineControl): void {
+  validate(
+    new InvalidEngineControlException("Invalid engine control. Please correct the errors and try again."),
+    [{ condition: engineControl !== "stop" && engineControl !== "quit", message: "Value must be stop or quit" }, "EngineControl"],
+  );
 }
 
 function validate(exception: DataListException, ...entries: readonly ValidationEntry[]): void {

@@ -11,6 +11,7 @@ import {
   SERVE_ARGUMENT,
 } from "./EngineService.Protocol.js";
 import {
+  validateEngineControl,
   validateEngineIsStarted,
   validateEngineStart,
   validateEngineStartIsNotNull,
@@ -68,9 +69,10 @@ export class EngineService {
   }
 
   public sendControl(engineControl: EngineControl): Promise<void> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineControl(engineControl);
 
       await this.processBroker.writeProcessText(`${formatControlLine(engineControl)}\n`);
-    })();
+    });
   }
 }
