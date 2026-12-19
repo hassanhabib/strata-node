@@ -2,11 +2,14 @@ import { EngineClientDependencyException } from "../../models/clients/engines/ex
 import { EngineClientServiceException } from "../../models/clients/engines/exceptions/EngineClientServiceException.js";
 import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
 import type { EngineStart } from "../../models/foundations/engines/EngineStart.js";
+import type { GenerationOutcome } from "../../models/foundations/engines/GenerationOutcome.js";
+import type { GenerationRequest } from "../../models/foundations/engines/GenerationRequest.js";
 import { EngineProcessingDependencyException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
 import { EngineProcessingServiceException } from "../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import type { EngineReady } from "../../models/processings/engines/EngineReady.js";
+import type { GenerationOptions } from "../../models/processings/engines/GenerationOptions.js";
 import type { EngineProcessingService } from "../../services/processings/engines/EngineProcessingService.js";
 
 // The engines client: what a host calls to run a Strata engine. It hands each call to the engine
@@ -21,6 +24,10 @@ export class EnginesClient {
 
   public startEngine(engineStart: EngineStart): Promise<EngineReady> {
     return tryCatch(() => this.engineProcessingService.startEngine(engineStart));
+  }
+
+  public generate(generationRequest: GenerationRequest, generationOptions?: GenerationOptions): AsyncGenerator<number, GenerationOutcome, undefined> {
+    return this.engineProcessingService.generate(generationRequest, generationOptions);
   }
 }
 
