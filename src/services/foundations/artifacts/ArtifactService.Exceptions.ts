@@ -1,6 +1,8 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
+import { ArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyException.js";
 import { ArtifactDependencyValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactDependencyValidationException.js";
 import { ArtifactValidationException } from "../../../models/foundations/artifacts/exceptions/ArtifactValidationException.js";
+import { FailedArtifactDependencyException } from "../../../models/foundations/artifacts/exceptions/FailedArtifactDependencyException.js";
 import { InvalidArtifactCheckException } from "../../../models/foundations/artifacts/exceptions/InvalidArtifactCheckException.js";
 import { MismatchArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/MismatchArtifactChecksumException.js";
 import { NotFoundArtifactChecksumException } from "../../../models/foundations/artifacts/exceptions/NotFoundArtifactChecksumException.js";
@@ -36,6 +38,15 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         throw await createAndLogDependencyValidationException(loggingBroker, notFoundArtifactFileException);
       }
 
+      if (hasAnyErrorCode(error)) {
+        const failedArtifactDependencyException = new FailedArtifactDependencyException(
+          "Failed artifact dependency error occurred, contact support.",
+          error,
+        );
+
+        throw await createAndLogDependencyException(loggingBroker, failedArtifactDependencyException);
+      }
+
       throw error;
     }
   };
@@ -68,4 +79,15 @@ async function createAndLogDependencyValidationException(
 
 function hasErrorCode(error: unknown, codes: readonly string[]): error is Error {
   return error instanceof Error && "code" in error && codes.includes(String(error.code));
+}
+
+async function createAndLogDependencyException(loggingBroker: LoggingBroker, innerError: Error): Promise<ArtifactDependencyException> {
+  const artifactDependencyException = new ArtifactDependencyException("Artifact dependency error occurred, contact support.", innerError);
+  await loggingBroker.logError(artifactDependencyException);
+
+  return artifactDependencyException;
+}
+
+function hasAnyErrorCode(error: unknown): error is Error {
+  return error instanceof Error && "code" in error && typeof error.code === "string";
 }
