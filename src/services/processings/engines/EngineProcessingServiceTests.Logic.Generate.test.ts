@@ -46,4 +46,43 @@ describe("EngineProcessingService.generate", () => {
     expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledWith(500);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.sendGeneration, tests.engineServiceMock.retrieveEngineEvent]);
   });
+
+  it("ShouldStopGenerationIfSignalIsAborted", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const abortController = new AbortController();
+    const randomOutcome = createRandomGenerationOutcome();
+    const randomTokenId = createRandomNumber();
+    tests.engineServiceMock.sendGeneration.mockResolvedValue();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+
+    setEngineEvents(tests, [
+      { kind: "token", tokenId: randomTokenId },
+      { kind: "token", tokenId: createRandomNumber() },
+      { kind: "done", outcome: randomOutcome },
+    ]);
+
+    // when
+    const generation = tests.engineProcessingService.generate(createRandomGenerationRequest(), { signal: abortController.signal });
+    const firstNext = await generation.next();
+    abortController.abort();
+    const secondNext = await generation.next();
+
+    // then
+    expect([firstNext, secondNext]).toEqual([
+      { done: false, value: randomTokenId },
+      { done: true, value: randomOutcome },
+    ]);
+
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"]]);
+    expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledTimes(3);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendGeneration,
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.retrieveEngineEvent,
+    ]);
+  });
 });
