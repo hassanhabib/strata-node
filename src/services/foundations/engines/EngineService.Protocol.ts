@@ -1,5 +1,6 @@
 import type { EngineEvent } from "../../../models/foundations/engines/EngineEvent.js";
 import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
+import type { EngineSignal } from "../../../models/foundations/engines/EngineSignal.js";
 import type { GenerationOutcome } from "../../../models/foundations/engines/GenerationOutcome.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import type { SamplingOptions } from "../../../models/foundations/engines/SamplingOptions.js";
@@ -29,6 +30,10 @@ export function formatGenerationLine(generationRequest: GenerationRequest): stri
 
 export function formatControlLine(engineControl: EngineControl): string {
   return engineControl === "stop" ? "STOP" : "QUIT";
+}
+
+export function toProcessSignal(engineSignal: EngineSignal): NodeJS.Signals {
+  return engineSignal === "terminate" ? "SIGTERM" : "SIGKILL";
 }
 
 

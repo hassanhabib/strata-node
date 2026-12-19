@@ -3,6 +3,7 @@ import type { ProcessBroker } from "../../../brokers/processes/ProcessBroker.js"
 import type { TimeBroker } from "../../../brokers/times/TimeBroker.js";
 import type { EngineControl } from "../../../models/foundations/engines/EngineControl.js";
 import type { EngineEvent } from "../../../models/foundations/engines/EngineEvent.js";
+import type { EngineSignal } from "../../../models/foundations/engines/EngineSignal.js";
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
 import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { createTryCatch, type TryCatch } from "./EngineService.Exceptions.js";
@@ -11,6 +12,7 @@ import {
   formatGenerationLine,
   parseEngineLine,
   SERVE_ARGUMENT,
+  toProcessSignal,
 } from "./EngineService.Protocol.js";
 import {
   validateEngineControl,
@@ -113,5 +115,12 @@ export class EngineService {
 
       return parseEngineLine(line.value);
     });
+  }
+
+  public signalEngine(engineSignal: EngineSignal): Promise<void> {
+    return (async () => {
+
+      await this.processBroker.signalProcess(toProcessSignal(engineSignal));
+    })();
   }
 }
