@@ -6,6 +6,8 @@ import {
   DEFAULT_READINESS_WINDOW_MILLISECONDS,
   type EngineStart,
 } from "../../../models/foundations/engines/EngineStart.js";
+import type { GenerationOutcome } from "../../../models/foundations/engines/GenerationOutcome.js";
+import type { GenerationRequest } from "../../../models/foundations/engines/GenerationRequest.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
@@ -15,6 +17,9 @@ import {
   type EngineQuit,
 } from "../../../models/processings/engines/EngineQuit.js";
 import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
+import {
+  type GenerationOptions,
+} from "../../../models/processings/engines/GenerationOptions.js";
 import type { EngineService } from "../../foundations/engines/EngineService.js";
 import {
   createTryCatch,
@@ -26,6 +31,9 @@ import {
   validateEngineStart,
   validateEngineStartIsNotNull,
 } from "./EngineProcessingService.Validations.js";
+
+// How long one read of a running generation waits, so an aborted signal is seen promptly.
+const POLL_MILLISECONDS = 500;
 
 // The engine processing: the life of one engine. It starts the engine and waits for READY,
 // runs one generation at a time and hands each token on as it arrives, stops the engine when the
@@ -119,6 +127,14 @@ export class EngineProcessingService {
     });
   }
 
+  // Yields each token id as the engine writes it and returns the engine's DONE outcome.
+  public async *generate(
+    generationRequest: GenerationRequest,
+    generationOptions: GenerationOptions = {},
+  ): AsyncGenerator<number, GenerationOutcome, undefined> {
+      return yield* this.runGeneration(generationRequest, generationOptions);
+  }
+
   public quitEngine(engineQuit: EngineQuit = {}): Promise<void> {
     return this.tryCatch(async () => {
       validateEngineQuit(engineQuit);
@@ -129,6 +145,35 @@ export class EngineProcessingService {
 
       await this.endEngine(engineQuit);
     });
+  }
+
+  private async *runGeneration(
+    generationRequest: GenerationRequest,
+    generationOptions: GenerationOptions,
+  ): AsyncGenerator<number, GenerationOutcome, undefined> {
+    await this.engineService.sendGeneration(generationRequest);
+
+      for (;;) {
+        const engineEvent = await this.engineService.retrieveEngineEvent(POLL_MILLISECONDS);
+
+        switch (engineEvent.kind) {
+          case "token":
+              yield engineEvent.tokenId;
+
+            break;
+
+          case "progress":
+            generationOptions.onProgress?.(engineEvent.readTokens, engineEvent.totalTokens);
+            break;
+
+          case "done":
+
+            return engineEvent.outcome;
+
+          default:
+            break;
+        }
+      }
   }
 
   // QUIT, then terminate, then kill, each with its own wait. An engine that already ended has a
