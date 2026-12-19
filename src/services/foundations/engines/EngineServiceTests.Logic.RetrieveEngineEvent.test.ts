@@ -74,4 +74,24 @@ describe("EngineService.retrieveEngineEvent", () => {
     expect(tests.timeBrokerMock.delay).toHaveBeenCalledWith(randomTimeoutMilliseconds);
     verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.timeBrokerMock.delay]);
   });
+
+  it("ShouldRetrieveSilentEventIfNoLineArrivesInTime", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    await startEngine(tests);
+    const randomTimeoutMilliseconds = createRandomNumber();
+    const expectedEngineEvent: EngineEvent = { kind: "silent" };
+    tests.processBrokerMock.readProcessLine.mockReturnValue(createPendingPromise());
+    tests.timeBrokerMock.delay.mockResolvedValue();
+
+    // when
+    const actualEngineEvent = await tests.engineService.retrieveEngineEvent(randomTimeoutMilliseconds);
+
+    // then
+    expect(actualEngineEvent).toEqual(expectedEngineEvent);
+    expect(tests.processBrokerMock.readProcessLine).toHaveBeenCalledTimes(1);
+    expect(tests.timeBrokerMock.delay).toHaveBeenCalledTimes(1);
+    expect(tests.timeBrokerMock.delay).toHaveBeenCalledWith(randomTimeoutMilliseconds);
+    verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.timeBrokerMock.delay]);
+  });
 });
