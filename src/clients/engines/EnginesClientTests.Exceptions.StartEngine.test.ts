@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EngineClientDependencyException } from "../../models/clients/engines/exceptions/EngineClientDependencyException.js";
+import { EngineClientServiceException } from "../../models/clients/engines/exceptions/EngineClientServiceException.js";
 import { EngineClientValidationException } from "../../models/clients/engines/exceptions/EngineClientValidationException.js";
 import { EngineProcessingDependencyException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
@@ -45,6 +46,23 @@ describe("EnginesClient.startEngine exceptions", () => {
     const processingException = createProcessingException(innerError);
     const expectedException = new EngineClientDependencyException("Engine client dependency error occurred, contact support.", innerError);
     tests.engineProcessingServiceMock.startEngine.mockRejectedValue(processingException);
+
+    // when
+    const task = tests.enginesClient.startEngine({ executablePath: "/opt/strata/strata", arguments: [] });
+
+    // then
+    const actualError = await task.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.engineProcessingServiceMock.startEngine).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.engineProcessingServiceMock.startEngine]);
+  });
+
+  it("ShouldThrowClientServiceExceptionOnStartEngineIfServiceErrorOccurs", async () => {
+    // given
+    const tests = createEnginesClientTests();
+    const serviceError = new Error(createRandomString());
+    const expectedException = new EngineClientServiceException("Engine client service error occurred, contact support.", serviceError);
+    tests.engineProcessingServiceMock.startEngine.mockRejectedValue(serviceError);
 
     // when
     const task = tests.enginesClient.startEngine({ executablePath: "/opt/strata/strata", arguments: [] });
