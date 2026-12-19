@@ -70,4 +70,36 @@ describe("EngineProcessingService.quitEngine", () => {
       tests.engineServiceMock.waitForEngineExit,
     ]);
   });
+
+  it("ShouldKillEngineIfItDoesNotTerminate", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const inputEngineQuit = createRandomEngineQuit();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.signalEngine.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    // when
+    await tests.engineProcessingService.quitEngine(inputEngineQuit);
+
+    // then
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"], ["quit"]]);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.signalEngine.mock.calls).toEqual([["terminate"], ["kill"]]);
+
+    expect(tests.engineServiceMock.waitForEngineExit.mock.calls).toEqual([
+      [inputEngineQuit.quitWaitMilliseconds],
+      [inputEngineQuit.terminateWaitMilliseconds],
+      [inputEngineQuit.killWaitMilliseconds],
+    ]);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.signalEngine,
+      tests.engineServiceMock.waitForEngineExit,
+    ]);
+  });
 });
