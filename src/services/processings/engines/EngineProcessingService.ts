@@ -6,6 +6,7 @@ import {
   type EngineStart,
 } from "../../../models/foundations/engines/EngineStart.js";
 import {
+  DEFAULT_KILL_WAIT_MILLISECONDS,
   DEFAULT_QUIT_WAIT_MILLISECONDS,
   DEFAULT_TERMINATE_WAIT_MILLISECONDS,
   type EngineQuit,
@@ -104,6 +105,12 @@ export class EngineProcessingService {
     await this.engineService.signalEngine("terminate");
 
     if (await this.engineService.waitForEngineExit(engineQuit.terminateWaitMilliseconds ?? DEFAULT_TERMINATE_WAIT_MILLISECONDS)) {
+      return;
+    }
+
+    await this.engineService.signalEngine("kill");
+
+    if (await this.engineService.waitForEngineExit(engineQuit.killWaitMilliseconds ?? DEFAULT_KILL_WAIT_MILLISECONDS)) {
       return;
     }
   }
