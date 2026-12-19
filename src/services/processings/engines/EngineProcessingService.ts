@@ -92,6 +92,13 @@ export class EngineProcessingService {
               `The engine ended before it was ready (exit code ${engineEvent.exitCode ?? "none"})${formatErrors(errors)}.`,
             );
 
+          case "silent":
+            await this.endEngine({});
+
+            throw new NotReadyEngineProcessingException(
+              `The engine said nothing for ${toSeconds(readinessWindow)} s while it started; it was ended.`,
+            );
+
           default:
             break;
         }
@@ -154,4 +161,8 @@ export class EngineProcessingService {
 
 function formatErrors(errors: readonly string[]): string {
   return errors.length === 0 ? "" : `: ${errors.join("; ")}`;
+}
+
+function toSeconds(milliseconds: number): number {
+  return Math.round(milliseconds / 1000);
 }
