@@ -71,6 +71,7 @@ export class EngineService {
   public sendControl(engineControl: EngineControl): Promise<void> {
     return this.tryCatch(async () => {
       validateEngineControl(engineControl);
+      validateEngineIsStarted(this.started);
 
       await this.processBroker.writeProcessText(`${formatControlLine(engineControl)}\n`);
     });
