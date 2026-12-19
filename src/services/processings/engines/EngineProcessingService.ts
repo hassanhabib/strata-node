@@ -12,6 +12,7 @@ import {
   type TryCatch,
 } from "./EngineProcessingService.Exceptions.js";
 import {
+  validateEngineIsNotStarted,
   validateEngineStart,
   validateEngineStartIsNotNull,
 } from "./EngineProcessingService.Validations.js";
@@ -25,6 +26,7 @@ export class EngineProcessingService {
   private readonly timeBroker: TimeBroker;
   private readonly loggingBroker: LoggingBroker;
   private readonly tryCatch: TryCatch;
+  private engineReady: EngineReady | undefined;
 
   public constructor(engineService: EngineService, timeBroker: TimeBroker, loggingBroker: LoggingBroker) {
     this.engineService = engineService;
@@ -37,6 +39,7 @@ export class EngineProcessingService {
     return this.tryCatch(async () => {
       validateEngineStartIsNotNull(engineStart);
       validateEngineStart(engineStart);
+      validateEngineIsNotStarted(this.engineReady);
       const readinessWindow = engineStart.readinessWindowMilliseconds ?? DEFAULT_READINESS_WINDOW_MILLISECONDS;
       const readinessCeiling = engineStart.readinessCeilingMilliseconds ?? DEFAULT_READINESS_CEILING_MILLISECONDS;
       await this.engineService.startEngine(engineStart);
@@ -62,6 +65,7 @@ export class EngineProcessingService {
               processId: await this.engineService.retrieveEngineProcessId(),
             };
 
+            this.engineReady = engineReady;
 
             return engineReady;
           }

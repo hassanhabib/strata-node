@@ -1,6 +1,8 @@
 import type { EngineStart } from "../../../models/foundations/engines/EngineStart.js";
+import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
+import type { EngineReady } from "../../../models/processings/engines/EngineReady.js";
 
 // The longest wait a Node.js timer holds.
 const LONGEST_WAIT_MILLISECONDS = 2_147_483_647;
@@ -27,6 +29,12 @@ export function validateEngineStart(engineStart: EngineStart): void {
     [isInvalidOptionalWait(engineStart.readinessWindowMilliseconds), "ReadinessWindowMilliseconds"],
     [isInvalidOptionalWait(engineStart.readinessCeilingMilliseconds), "ReadinessCeilingMilliseconds"],
   );
+}
+
+export function validateEngineIsNotStarted(engineReady: EngineReady | undefined): void {
+  if (engineReady !== undefined) {
+    throw new AlreadyStartedEngineProcessingException("Engine is already started. Quit it before starting another.");
+  }
 }
 
 function validate(exception: DataListException, ...entries: ReadonlyArray<readonly [ValidationRule, string]>): void {
