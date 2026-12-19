@@ -141,9 +141,10 @@ export class EngineService {
   }
 
   public retrieveEngineProcessId(): Promise<number | undefined> {
-    return (async () => {
+    return this.tryCatch(async () => {
+      validateEngineIsStarted(this.started);
 
       return this.processBroker.selectProcessId();
-    })();
+    });
   }
 }
