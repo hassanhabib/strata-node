@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
+import { EngineServiceException } from "../../../models/foundations/engines/exceptions/EngineServiceException.js";
 import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
@@ -186,6 +188,33 @@ describe("EngineProcessingService.startEngine exceptions", () => {
     expect(tests.engineServiceMock.startEngine).toHaveBeenCalledTimes(1);
     expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
     expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyValidationException);
+    verifyNoOtherCalls(tests, [tests.engineServiceMock.startEngine, tests.loggingBrokerMock.logError]);
+  });
+
+  it.each([
+    () => new EngineDependencyException(createRandomString(), new Error(createRandomString())),
+    () => new EngineServiceException(createRandomString(), new Error(createRandomString())),
+  ])("ShouldThrowDependencyExceptionOnStartIfEngineDependencyErrorOccursAndLogIt", async (createDependencyException) => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    const dependencyException = createDependencyException();
+
+    const expectedEngineProcessingDependencyException = new EngineProcessingDependencyException(
+      "Engine processing dependency error occurred, contact support.",
+      dependencyException,
+    );
+
+    tests.engineServiceMock.startEngine.mockRejectedValue(dependencyException);
+
+    // when
+    const startEngineTask = tests.engineProcessingService.startEngine(createRandomEngineStart());
+
+    // then
+    const actualError = await startEngineTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyException);
+    expect(tests.engineServiceMock.startEngine).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyException);
     verifyNoOtherCalls(tests, [tests.engineServiceMock.startEngine, tests.loggingBrokerMock.logError]);
   });
 });
