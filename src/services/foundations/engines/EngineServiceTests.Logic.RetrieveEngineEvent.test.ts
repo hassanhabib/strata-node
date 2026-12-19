@@ -118,4 +118,25 @@ describe("EngineService.retrieveEngineEvent", () => {
     expect(tests.timeBrokerMock.delay).toHaveBeenCalledTimes(2);
     verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.timeBrokerMock.delay]);
   });
+
+  it("ShouldRetrieveEndedEventIfOutputEnds", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    await startEngine(tests);
+    const randomExitCode = createRandomNumber(0, 255);
+    const expectedEngineEvent: EngineEvent = { kind: "ended", exitCode: randomExitCode };
+    tests.processBrokerMock.readProcessLine.mockResolvedValue({ done: true, value: undefined });
+    tests.processBrokerMock.waitForProcessExit.mockResolvedValue(randomExitCode);
+    tests.timeBrokerMock.delay.mockReturnValue(createPendingPromise());
+
+    // when
+    const actualEngineEvent = await tests.engineService.retrieveEngineEvent(createRandomNumber());
+
+    // then
+    expect(actualEngineEvent).toEqual(expectedEngineEvent);
+    expect(tests.processBrokerMock.readProcessLine).toHaveBeenCalledTimes(1);
+    expect(tests.processBrokerMock.waitForProcessExit).toHaveBeenCalledTimes(1);
+    expect(tests.timeBrokerMock.delay).toHaveBeenCalledTimes(1);
+    verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.processBrokerMock.waitForProcessExit, tests.timeBrokerMock.delay]);
+  });
 });
