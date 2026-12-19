@@ -47,6 +47,15 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         throw await createAndLogDependencyValidationException(loggingBroker, invalidArgumentEngineException);
       }
 
+      if (hasAnyErrorCode(error)) {
+        const failedEngineDependencyException = new FailedEngineDependencyException(
+          "Failed engine dependency error occurred, contact support.",
+          error,
+        );
+
+        throw await createAndLogDependencyException(loggingBroker, failedEngineDependencyException);
+      }
+
       throw error;
     }
   };
@@ -87,6 +96,17 @@ async function createAndLogDependencyValidationException(
   return engineDependencyValidationException;
 }
 
+async function createAndLogDependencyException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineDependencyException> {
+  const engineDependencyException = new EngineDependencyException("Engine dependency error occurred, contact support.", innerError);
+  await loggingBroker.logError(engineDependencyException);
+
+  return engineDependencyException;
+}
+
 function hasErrorCode(error: unknown, codes: readonly string[]): error is Error {
   return error instanceof Error && "code" in error && codes.includes(String(error.code));
+}
+
+function hasAnyErrorCode(error: unknown): error is Error {
+  return error instanceof Error && "code" in error && typeof error.code === "string";
 }
