@@ -1,0 +1,56 @@
+{
+  "name": "strata-node",
+  "version": "0.1.0",
+  "description": "Run the Strata MoE inference engine from Node.js: a supervised engine process behind a typed, Standard-compliant API.",
+  "author": {
+    "name": "Hassan Habib",
+    "email": "hassan@bestbytes.ai"
+  },
+  "license": "MIT",
+  "keywords": [
+    "strata",
+    "llm",
+    "inference",
+    "moe",
+    "mixture-of-experts",
+    "gguf",
+    "cuda",
+    "metal",
+    "the-standard"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepack": "npm run clean && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@typescript-eslint/eslint-plugin": "^8.5.0",
+    "@typescript-eslint/parser": "^8.5.0",
+    "eslint": "^9.10.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.6"
+  }
+}
