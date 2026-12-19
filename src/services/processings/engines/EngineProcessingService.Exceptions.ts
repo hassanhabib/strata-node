@@ -6,7 +6,9 @@ import { EngineValidationException } from "../../../models/foundations/engines/e
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { EngineProcessingServiceException } from "../../../models/processings/engines/exceptions/EngineProcessingServiceException.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
+import { FailedEngineProcessingServiceException } from "../../../models/processings/engines/exceptions/FailedEngineProcessingServiceException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
 import { NotReadyEngineProcessingException } from "../../../models/processings/engines/exceptions/NotReadyEngineProcessingException.js";
@@ -51,7 +53,12 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     return await createAndLogDependencyException(loggingBroker, error);
   }
 
-  return error;
+  const failedEngineProcessingServiceException = new FailedEngineProcessingServiceException(
+    "Failed engine processing service error occurred, contact support.",
+    error instanceof Error ? error : new Error(String(error)),
+  );
+
+  return await createAndLogServiceException(loggingBroker, failedEngineProcessingServiceException);
 }
 
 async function createAndLogValidationException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineProcessingValidationException> {
@@ -88,4 +95,15 @@ async function createAndLogDependencyException(loggingBroker: LoggingBroker, inn
   await loggingBroker.logError(engineProcessingDependencyException);
 
   return engineProcessingDependencyException;
+}
+
+async function createAndLogServiceException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineProcessingServiceException> {
+  const engineProcessingServiceException = new EngineProcessingServiceException(
+    "Engine processing service error occurred, contact support.",
+    innerError,
+  );
+
+  await loggingBroker.logError(engineProcessingServiceException);
+
+  return engineProcessingServiceException;
 }
