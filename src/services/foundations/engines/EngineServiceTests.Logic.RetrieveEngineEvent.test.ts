@@ -5,6 +5,7 @@ import {
   createEngineServiceTests,
   createPendingPromise,
   createRandomNumber,
+  createRandomString,
   startEngine,
   verifyNoOtherCalls,
 } from "./EngineServiceTests.js";
@@ -92,6 +93,29 @@ describe("EngineService.retrieveEngineEvent", () => {
     expect(tests.processBrokerMock.readProcessLine).toHaveBeenCalledTimes(1);
     expect(tests.timeBrokerMock.delay).toHaveBeenCalledTimes(1);
     expect(tests.timeBrokerMock.delay).toHaveBeenCalledWith(randomTimeoutMilliseconds);
+    verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.timeBrokerMock.delay]);
+  });
+
+  it("ShouldReadTheSameLineAgainAfterASilentEvent", async () => {
+    // given
+    const tests = createEngineServiceTests();
+    await startEngine(tests);
+    const randomTimeoutMilliseconds = createRandomNumber();
+    const randomText = createRandomString();
+    const expectedEngineEvents: EngineEvent[] = [{ kind: "silent" }, { kind: "other", text: randomText }];
+    let answerLine: (line: IteratorResult<string, undefined>) => void = () => {};
+    tests.processBrokerMock.readProcessLine.mockReturnValue(new Promise((resolve) => (answerLine = resolve)));
+    tests.timeBrokerMock.delay.mockResolvedValueOnce().mockReturnValue(createPendingPromise());
+
+    // when
+    const firstEngineEvent = await tests.engineService.retrieveEngineEvent(randomTimeoutMilliseconds);
+    answerLine({ done: false, value: randomText });
+    const secondEngineEvent = await tests.engineService.retrieveEngineEvent(randomTimeoutMilliseconds);
+
+    // then
+    expect([firstEngineEvent, secondEngineEvent]).toEqual(expectedEngineEvents);
+    expect(tests.processBrokerMock.readProcessLine).toHaveBeenCalledTimes(1);
+    expect(tests.timeBrokerMock.delay).toHaveBeenCalledTimes(2);
     verifyNoOtherCalls(tests, [tests.processBrokerMock.readProcessLine, tests.timeBrokerMock.delay]);
   });
 });
