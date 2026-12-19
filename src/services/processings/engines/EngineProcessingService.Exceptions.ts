@@ -20,6 +20,7 @@ import { NotStartedEngineProcessingException } from "../../../models/processings
 import { NullEngineStartProcessingException } from "../../../models/processings/engines/exceptions/NullEngineStartProcessingException.js";
 import { NullGenerationRequestProcessingException } from "../../../models/processings/engines/exceptions/NullGenerationRequestProcessingException.js";
 import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
+import { SilentEngineProcessingException } from "../../../models/processings/engines/exceptions/SilentEngineProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 
 export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
@@ -76,6 +77,7 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     error instanceof NotReadyEngineProcessingException ||
     error instanceof FatalEngineProcessingException ||
     error instanceof EndedEngineProcessingException ||
+    error instanceof SilentEngineProcessingException ||
     error instanceof EngineDependencyException ||
     error instanceof EngineServiceException ||
     false

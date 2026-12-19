@@ -12,6 +12,7 @@ import { NotReadyEngineProcessingException } from "../../../models/processings/e
 import { EndedEngineProcessingException } from "../../../models/processings/engines/exceptions/EndedEngineProcessingException.js";
 import { FatalEngineProcessingException } from "../../../models/processings/engines/exceptions/FatalEngineProcessingException.js";
 import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
+import { SilentEngineProcessingException } from "../../../models/processings/engines/exceptions/SilentEngineProcessingException.js";
 import { UnendedEngineProcessingException } from "../../../models/processings/engines/exceptions/UnendedEngineProcessingException.js";
 import {
   DEFAULT_KILL_WAIT_MILLISECONDS,
@@ -175,6 +176,8 @@ export class EngineProcessingService {
     validateGenerationRequest(generationRequest, engineReady.maxContext);
     validateGenerationOptions(generationOptions);
     const silenceLimit = generationOptions.silenceLimitMilliseconds ?? DEFAULT_SILENCE_LIMIT_MILLISECONDS;
+    // Each silent read is one poll without a line.
+    let silentFor = 0;
     let stopped = false;
     let finished = false;
     await this.engineService.sendGeneration(generationRequest);
@@ -187,6 +190,7 @@ export class EngineProcessingService {
         }
 
         const engineEvent = await this.engineService.retrieveEngineEvent(POLL_MILLISECONDS);
+        silentFor = engineEvent.kind === "silent" ? silentFor + POLL_MILLISECONDS : 0;
 
         switch (engineEvent.kind) {
           case "token":
@@ -223,6 +227,18 @@ export class EngineProcessingService {
             throw new EndedEngineProcessingException(
               `The engine ended while a request ran (exit code ${engineEvent.exitCode ?? "none"}).`,
             );
+
+          case "silent":
+            if (silentFor >= silenceLimit) {
+              finished = true;
+              await this.endEngine({});
+
+              throw new SilentEngineProcessingException(
+                `The engine said nothing for ${toSeconds(silenceLimit)} s while a request ran; it was ended.`,
+              );
+            }
+
+            break;
 
           default:
             break;
