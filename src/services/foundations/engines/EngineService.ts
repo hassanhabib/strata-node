@@ -126,4 +126,15 @@ export class EngineService {
       await this.processBroker.signalProcess(toProcessSignal(engineSignal));
     });
   }
+
+  // True when the engine exited within the wait.
+  public waitForEngineExit(timeoutMilliseconds: number): Promise<boolean> {
+    return (async () => {
+
+      const exited = this.processBroker.waitForProcessExit().then(() => true);
+      const waited = this.timeBroker.delay(timeoutMilliseconds).then(() => false);
+
+      return await Promise.race([exited, waited]);
+    })();
+  }
 }
