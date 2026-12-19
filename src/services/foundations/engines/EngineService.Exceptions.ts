@@ -1,7 +1,9 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
 import { EngineDependencyException } from "../../../models/foundations/engines/exceptions/EngineDependencyException.js";
+import { EngineDependencyValidationException } from "../../../models/foundations/engines/exceptions/EngineDependencyValidationException.js";
 import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
 import { FailedEngineDependencyException } from "../../../models/foundations/engines/exceptions/FailedEngineDependencyException.js";
+import { InvalidArgumentEngineException } from "../../../models/foundations/engines/exceptions/InvalidArgumentEngineException.js";
 import { InvalidEngineStartException } from "../../../models/foundations/engines/exceptions/InvalidEngineStartException.js";
 import { NullEngineStartException } from "../../../models/foundations/engines/exceptions/NullEngineStartException.js";
 
@@ -10,6 +12,9 @@ export type TryCatch = <T>(logic: () => Promise<T>) => Promise<T>;
 // Errors that mean the engine cannot run here at all: the file is missing, not executable, or not
 // a program this machine can run.
 const CRITICAL_ERROR_CODES: readonly string[] = ["ENOENT", "EACCES", "EPERM", "ENOEXEC"];
+
+// Errors that mean Node.js refused what it was handed.
+const ARGUMENT_ERROR_CODES: readonly string[] = ["ERR_INVALID_ARG_TYPE", "ERR_INVALID_ARG_VALUE"];
 
 export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
   return async <T>(logic: () => Promise<T>): Promise<T> => {
@@ -31,6 +36,15 @@ export function createTryCatch(loggingBroker: LoggingBroker): TryCatch {
         );
 
         throw await createAndLogCriticalDependencyException(loggingBroker, failedEngineDependencyException);
+      }
+
+      if (hasErrorCode(error, ARGUMENT_ERROR_CODES)) {
+        const invalidArgumentEngineException = new InvalidArgumentEngineException(
+          "Invalid engine argument error occurred, fix the errors and try again.",
+          error,
+        );
+
+        throw await createAndLogDependencyValidationException(loggingBroker, invalidArgumentEngineException);
       }
 
       throw error;
@@ -57,6 +71,20 @@ async function createAndLogCriticalDependencyException(
   await loggingBroker.logCritical(engineDependencyException);
 
   return engineDependencyException;
+}
+
+async function createAndLogDependencyValidationException(
+  loggingBroker: LoggingBroker,
+  innerError: Error,
+): Promise<EngineDependencyValidationException> {
+  const engineDependencyValidationException = new EngineDependencyValidationException(
+    "Engine dependency validation error occurred, fix the errors and try again.",
+    innerError,
+  );
+
+  await loggingBroker.logError(engineDependencyValidationException);
+
+  return engineDependencyValidationException;
 }
 
 function hasErrorCode(error: unknown, codes: readonly string[]): error is Error {
