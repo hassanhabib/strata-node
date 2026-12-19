@@ -1,6 +1,9 @@
 import type { LoggingBroker } from "../../../brokers/loggings/LoggingBroker.js";
+import { EngineDependencyValidationException } from "../../../models/foundations/engines/exceptions/EngineDependencyValidationException.js";
+import { EngineValidationException } from "../../../models/foundations/engines/exceptions/EngineValidationException.js";
 import { AlreadyStartedEngineProcessingException } from "../../../models/processings/engines/exceptions/AlreadyStartedEngineProcessingException.js";
 import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
+import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
 import { EngineProcessingValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingValidationException.js";
 import { InvalidEngineQuitProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineQuitProcessingException.js";
 import { InvalidEngineStartProcessingException } from "../../../models/processings/engines/exceptions/InvalidEngineStartProcessingException.js";
@@ -31,6 +34,10 @@ async function localiseException(loggingBroker: LoggingBroker, error: unknown): 
     return await createAndLogValidationException(loggingBroker, error);
   }
 
+  if (error instanceof EngineValidationException || error instanceof EngineDependencyValidationException) {
+    return await createAndLogDependencyValidationException(loggingBroker, error.innerError);
+  }
+
   // The engine itself failed: it never got ready, failed fatally, ended, went silent or would not end.
   if (
     error instanceof UnendedEngineProcessingException ||
@@ -52,6 +59,20 @@ async function createAndLogValidationException(loggingBroker: LoggingBroker, inn
   await loggingBroker.logError(engineProcessingValidationException);
 
   return engineProcessingValidationException;
+}
+
+async function createAndLogDependencyValidationException(
+  loggingBroker: LoggingBroker,
+  innerError: Error,
+): Promise<EngineProcessingDependencyValidationException> {
+  const engineProcessingDependencyValidationException = new EngineProcessingDependencyValidationException(
+    "Engine processing dependency validation error occurred, fix the errors and try again.",
+    innerError,
+  );
+
+  await loggingBroker.logError(engineProcessingDependencyValidationException);
+
+  return engineProcessingDependencyValidationException;
 }
 
 async function createAndLogDependencyException(loggingBroker: LoggingBroker, innerError: Error): Promise<EngineProcessingDependencyException> {
