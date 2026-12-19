@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { describe, expect, it, vi, type Mock } from "vitest";
 
 import { ArtifactClientDependencyException } from "../../models/clients/artifacts/exceptions/ArtifactClientDependencyException.js";
+import { ArtifactClientServiceException } from "../../models/clients/artifacts/exceptions/ArtifactClientServiceException.js";
 import { ArtifactClientValidationException } from "../../models/clients/artifacts/exceptions/ArtifactClientValidationException.js";
 import type { ArtifactCheck } from "../../models/foundations/artifacts/ArtifactCheck.js";
 import { ArtifactDependencyException } from "../../models/foundations/artifacts/exceptions/ArtifactDependencyException.js";
@@ -96,6 +97,22 @@ describe("ArtifactsClient", () => {
     const innerError = new Error(randomUUID());
     const expectedException = new ArtifactClientDependencyException("Artifact client dependency error occurred, contact support.", innerError);
     tests.verifyArtifactMock.mockRejectedValue(createArtifactException(innerError));
+
+    // when
+    const verifyArtifactTask = tests.artifactsClient.verifyArtifact(createRandomArtifactCheck());
+
+    // then
+    const actualError = await verifyArtifactTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedException);
+    expect(tests.verifyArtifactMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("ShouldThrowClientServiceExceptionOnVerifyIfServiceErrorOccurs", async () => {
+    // given
+    const tests = createArtifactsClientTests();
+    const serviceError = new Error(randomUUID());
+    const expectedException = new ArtifactClientServiceException("Artifact client service error occurred, contact support.", serviceError);
+    tests.verifyArtifactMock.mockRejectedValue(serviceError);
 
     // when
     const verifyArtifactTask = tests.artifactsClient.verifyArtifact(createRandomArtifactCheck());
