@@ -25,6 +25,7 @@ import {
   DEFAULT_SILENCE_LIMIT_MILLISECONDS,
   type GenerationOptions,
 } from "../../../models/processings/engines/GenerationOptions.js";
+import type { GenerationResult } from "../../../models/processings/engines/GenerationResult.js";
 import type { EngineService } from "../../foundations/engines/EngineService.js";
 import {
   createTryCatch,
@@ -152,6 +153,22 @@ export class EngineProcessingService {
       return yield* this.tryCatchStream(() => this.runGeneration(generationRequest, generationOptions));
     } finally {
       release();
+    }
+  }
+
+  // Runs a whole generation and returns every token id with the engine's DONE outcome.
+  public async generateAll(generationRequest: GenerationRequest, generationOptions: GenerationOptions = {}): Promise<GenerationResult> {
+    const tokenIds: number[] = [];
+    const generation = this.generate(generationRequest, generationOptions);
+
+    for (;;) {
+      const next = await generation.next();
+
+      if (next.done === true) {
+        return { tokenIds, outcome: next.value };
+      }
+
+      tokenIds.push(next.value);
     }
   }
 
