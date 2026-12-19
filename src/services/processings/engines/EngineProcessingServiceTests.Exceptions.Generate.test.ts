@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { EngineProcessingDependencyException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyException.js";
 import { EngineProcessingDependencyValidationException } from "../../../models/processings/engines/exceptions/EngineProcessingDependencyValidationException.js";
+import { FatalEngineProcessingException } from "../../../models/processings/engines/exceptions/FatalEngineProcessingException.js";
 import { RefusedGenerationProcessingException } from "../../../models/processings/engines/exceptions/RefusedGenerationProcessingException.js";
 import {
   createEngineProcessingServiceTests,
@@ -45,6 +47,49 @@ describe("EngineProcessingService.generate exceptions", () => {
     verifyNoOtherCalls(tests, [
       tests.engineServiceMock.sendGeneration,
       tests.engineServiceMock.retrieveEngineEvent,
+      tests.loggingBrokerMock.logError,
+    ]);
+  });
+
+  it("ShouldThrowDependencyExceptionOnGenerateIfEngineFailsFatallyAndLogIt", async () => {
+    // given
+    const tests = createEngineProcessingServiceTests();
+    await startEngine(tests);
+    const randomMessage = `verify: timed out at layer ${createRandomString()}`;
+
+    const fatalEngineProcessingException = new FatalEngineProcessingException(`The engine failed and was ended: ${randomMessage}`);
+
+    const expectedEngineProcessingDependencyException = new EngineProcessingDependencyException(
+      "Engine processing dependency error occurred, contact support.",
+      fatalEngineProcessingException,
+    );
+
+    tests.engineServiceMock.sendGeneration.mockResolvedValue();
+    tests.engineServiceMock.sendControl.mockResolvedValue();
+    tests.engineServiceMock.endEngineInput.mockResolvedValue();
+    tests.engineServiceMock.waitForEngineExit.mockResolvedValue(true);
+    setEngineEvents(tests, [{ kind: "error", message: randomMessage, fatal: true }]);
+
+    // when
+    const generateTask = tests.engineProcessingService.generate(createRandomGenerationRequest()).next();
+
+    // then
+    const actualError = await generateTask.catch((error: unknown) => error);
+    expectSameExceptionAs(actualError, expectedEngineProcessingDependencyException);
+    expect(tests.engineServiceMock.sendGeneration).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.retrieveEngineEvent).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.sendControl.mock.calls).toEqual([["stop"], ["quit"]]);
+    expect(tests.engineServiceMock.endEngineInput).toHaveBeenCalledTimes(1);
+    expect(tests.engineServiceMock.waitForEngineExit).toHaveBeenCalledTimes(1);
+    expect(tests.loggingBrokerMock.logError).toHaveBeenCalledTimes(1);
+    expectSameExceptionAs(tests.loggingBrokerMock.logError.mock.calls[0]?.[0], expectedEngineProcessingDependencyException);
+
+    verifyNoOtherCalls(tests, [
+      tests.engineServiceMock.sendGeneration,
+      tests.engineServiceMock.retrieveEngineEvent,
+      tests.engineServiceMock.sendControl,
+      tests.engineServiceMock.endEngineInput,
+      tests.engineServiceMock.waitForEngineExit,
       tests.loggingBrokerMock.logError,
     ]);
   });
