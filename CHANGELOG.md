@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Names the repository in package.json so npm's provenance check accepts the release. No code change.
+
 ## 0.1.0
 
 First release.
