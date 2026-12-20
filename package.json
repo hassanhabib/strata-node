@@ -1,6 +1,6 @@
 {
-  "name": "strata-node",
-  "version": "0.1.1",
+  "name": "@hassanhabib/strata-node",
+  "version": "0.1.2",
   "description": "Run the Strata MoE inference engine from Node.js: a supervised engine process behind a typed, Standard-compliant API.",
   "author": {
     "name": "Hassan Habib",

@@ -1,5 +1,5 @@
 // The package's own version, kept in step with package.json.
-export const STRATA_NODE_VERSION = "0.1.1";
+export const STRATA_NODE_VERSION = "0.1.2";
 
 // The upstream engine this release was written and tested against: the Strata release tag and the
 // commit it points at. The line protocol is the engine's own and it moves between engine builds,
