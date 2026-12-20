@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Published as `@hassanhabib/strata-node`, beside `@hassanhabib/ds4-node`. The bare `strata-node`
+  0.1.1 is deprecated in its favour. No code change.
+
 ## 0.1.1
 
 - Names the repository in package.json so npm's provenance check accepts the release. No code change.

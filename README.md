@@ -52,7 +52,7 @@ downloaded against the digest its release lists.
 ## Install
 
 ```
-npm i strata-node
+npm i @hassanhabib/strata-node
 ```
 
 Node 20 or later. No runtime dependencies and no native build step: the engine is the binary
@@ -62,7 +62,7 @@ x64 and arm64, macOS on Apple Silicon; CUDA, HIP, SYCL or Metal engines).
 ## Use
 
 ```ts
-import { StrataClient } from "strata-node";
+import { StrataClient } from "@hassanhabib/strata-node";
 
 const strata = new StrataClient({ logger: console });
 
