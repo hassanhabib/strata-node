@@ -1,12 +1,20 @@
 {
   "name": "strata-node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Run the Strata MoE inference engine from Node.js: a supervised engine process behind a typed, Standard-compliant API.",
   "author": {
     "name": "Hassan Habib",
     "email": "hassan@bestbytes.ai"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hassanhabib/strata-node.git"
+  },
+  "homepage": "https://github.com/hassanhabib/strata-node#readme",
+  "bugs": {
+    "url": "https://github.com/hassanhabib/strata-node/issues"
+  },
   "keywords": [
     "strata",
     "llm",
